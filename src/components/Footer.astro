@@ -1,0 +1,30 @@
+---
+import { SITE, YASAL_UYARI } from '../site';
+import { yol } from '../lib/icerik';
+
+const yil = new Date().getFullYear();
+---
+
+<footer class="alt">
+  <div class="wrap">
+    <div class="alt-ic">
+      <p>
+        <span class="alt-ad">{SITE.ad}</span>
+        <span class="alt-yil">© {yil}</span>
+      </p>
+      <ul class="alt-baglar">
+        <li><a href={yol('/rss.xml')}><span class="ciz">RSS</span></a></li>
+        {
+          SITE.github && (
+            <li>
+              <a href={SITE.github} rel="me noopener">
+                <span class="ciz">GitHub</span>
+              </a>
+            </li>
+          )
+        }
+      </ul>
+    </div>
+    <p class="alt-uyari">{YASAL_UYARI}</p>
+  </div>
+</footer>

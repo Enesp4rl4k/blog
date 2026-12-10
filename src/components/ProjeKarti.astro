@@ -1,0 +1,30 @@
+---
+import { DURUMLAR } from '../site';
+import { yol, type Proje } from '../lib/icerik';
+
+interface Props {
+  proje: Proje;
+  seviye?: 2 | 3;
+}
+
+const { proje, seviye = 3 } = Astro.props;
+const Baslik = `h${seviye}` as 'h2' | 'h3';
+const { ad, ozet, durum, teknolojiler } = proje.data;
+---
+
+<article class="proje-karti">
+  <p class="etiket durum" data-durum={durum}>{DURUMLAR[durum]}</p>
+  <Baslik class="baslik">
+    <a href={yol(`/projeler/${proje.id}/`)}>{ad}</a>
+  </Baslik>
+  <p class="ozet">{ozet}</p>
+  {
+    teknolojiler.length > 0 && (
+      <ul class="teknolojiler" aria-label="Teknolojiler">
+        {teknolojiler.map((t) => (
+          <li>{t}</li>
+        ))}
+      </ul>
+    )
+  }
+</article>

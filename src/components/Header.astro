@@ -1,0 +1,78 @@
+---
+import { SITE, MENU } from '../site';
+import { yol } from '../lib/icerik';
+
+const simdiki = Astro.url.pathname.replace(/\/?$/, '/');
+const konuYolu = yol('/konu/');
+
+// Bir menü öğesi, kendi sayfasında ve alt sayfalarında etkin sayılır.
+function etkinMi(hedef: string): boolean {
+  const h = yol(hedef);
+  if (simdiki.startsWith(h)) return true;
+  return hedef === '/yazilar/' && simdiki.startsWith(konuYolu);
+}
+---
+
+<header class="ust">
+  <div class="wrap ust-ic">
+    <a class="marka" href={yol('/')} aria-label={`${SITE.ad} — ana sayfa`}>{SITE.ad}</a>
+    <div class="ust-sag">
+      <nav class="menu" aria-label="Ana menü">
+        <ul>
+          {
+            MENU.map((oge) => {
+              const h = yol(oge.yol);
+              const etkin = etkinMi(oge.yol);
+              return (
+                <li>
+                  <a href={h} aria-current={simdiki === h ? 'page' : etkin ? 'true' : undefined}>
+                    {oge.ad}
+                  </a>
+                </li>
+              );
+            })
+          }
+        </ul>
+      </nav>
+      <button class="tema" type="button" id="tema-dugmesi" aria-label="Koyu tema" aria-pressed="false" title="Koyu tema">
+        <svg class="gunes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"></path>
+        </svg>
+        <svg class="ay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<script is:inline>
+  (function () {
+    var kok = document.documentElement;
+    var dugme = document.getElementById('tema-dugmesi');
+    if (!dugme) return;
+    var ortam = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function koyuMu() {
+      var t = kok.getAttribute('data-theme');
+      return t ? t === 'dark' : ortam.matches;
+    }
+
+    function yansit() {
+      dugme.setAttribute('aria-pressed', koyuMu() ? 'true' : 'false');
+    }
+
+    dugme.addEventListener('click', function () {
+      var yeni = koyuMu() ? 'light' : 'dark';
+      kok.setAttribute('data-theme', yeni);
+      try {
+        localStorage.setItem('tema', yeni);
+      } catch (e) {}
+      yansit();
+    });
+
+    if (ortam.addEventListener) ortam.addEventListener('change', yansit);
+    yansit();
+  })();
+</script>

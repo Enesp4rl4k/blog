@@ -1,0 +1,30 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProjeKarti from '../../components/ProjeKarti.astro';
+import { projeleriGetir } from '../../lib/icerik';
+
+const projeler = await projeleriGetir();
+---
+
+<Base baslik="Projeler" aciklama="Atölye'de yayınlanan yazılım projeleri: ne yaptıkları, durumları ve kullandıkları teknolojiler.">
+  <div class="wrap">
+    <header class="sayfa-bas">
+      <h1>Projeler</h1>
+      <p class="giris">Kendi geliştirdiğim yazılımlar. Her birinin sayfasında ne yaptığı, nasıl çalıştığı ve bugünkü durumu var.</p>
+    </header>
+
+    {
+      projeler.length === 0 ? (
+        <p class="bos">Henüz yayınlanmış proje yok.</p>
+      ) : (
+        <ul class="proje-izgarasi">
+          {projeler.map((proje) => (
+            <li>
+              <ProjeKarti proje={proje} seviye={2} />
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</Base>

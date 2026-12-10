@@ -1,0 +1,278 @@
+---
+// Derleme anında çizilen, JavaScript'siz çizgi grafik.
+// Aynı grafik iki ölçüde üretilir (geniş ve dar); hangisinin görüneceğine
+// kapsayıcı genişliğine göre CSS karar verir. Böylece telefonda yazılar küçülmez.
+interface Seri {
+  ad: string;
+  veri: number[];
+}
+
+interface Props {
+  baslik: string;
+  seriler: Seri[];
+  etiketler: string[];
+  birim?: string;
+  kaynak?: string;
+}
+
+const { baslik, seriler, etiketler, birim = '', kaynak } = Astro.props;
+
+if (!Array.isArray(seriler) || seriler.length < 1 || seriler.length > 3) {
+  throw new Error(`LineChart ("${baslik}"): 1 ile 3 arasında seri verilmeli.`);
+}
+const n = etiketler.length;
+if (n < 1) {
+  throw new Error(`LineChart ("${baslik}"): etiketler boş olamaz.`);
+}
+for (const s of seriler) {
+  if (s.veri.length !== n) {
+    throw new Error(
+      `LineChart ("${baslik}"): "${s.ad}" serisinde ${s.veri.length} değer var, ${n} etiket bekleniyor.`,
+    );
+  }
+  if (s.veri.some((v) => typeof v !== 'number' || !Number.isFinite(v))) {
+    throw new Error(`LineChart ("${baslik}"): "${s.ad}" serisinde sayı olmayan değer var.`);
+  }
+}
+
+const RENKLER = ['var(--accent)', 'var(--accent-2)', 'var(--ink-2)'];
+
+// --- Y ekseni: yuvarlak adımlar ---
+const tumDegerler = seriler.flatMap((s) => s.veri);
+let enAz = Math.min(...tumDegerler);
+let enCok = Math.max(...tumDegerler);
+if (enAz === enCok) {
+  const pay = Math.abs(enAz) > 0 ? Math.abs(enAz) * 0.1 : 1;
+  enAz -= pay;
+  enCok += pay;
+}
+
+function yuvarlakAdim(ham: number): number {
+  const us = Math.pow(10, Math.floor(Math.log10(ham)));
+  const oran = ham / us;
+  const carpan = [1, 2, 2.5, 5, 10].find((c) => c >= oran - 1e-9) ?? 10;
+  return carpan * us;
+}
+
+let adim = yuvarlakAdim((enCok - enAz) / 4);
+let altSinir = Math.floor(enAz / adim + 1e-9) * adim;
+let ustSinir = Math.ceil(enCok / adim - 1e-9) * adim;
+while (Math.round((ustSinir - altSinir) / adim) > 5) {
+  adim = yuvarlakAdim(adim * 1.01);
+  altSinir = Math.floor(enAz / adim + 1e-9) * adim;
+  ustSinir = Math.ceil(enCok / adim - 1e-9) * adim;
+}
+const adimSayisi = Math.round((ustSinir - altSinir) / adim);
+const cizgiDegerleri = Array.from({ length: adimSayisi + 1 }, (_, i) => {
+  const v = altSinir + i * adim;
+  return Math.abs(v) < adim * 1e-9 ? 0 : v;
+});
+
+const ondalik = Math.min(6, Math.max(0, -Math.floor(Math.log10(adim) + 1e-9)) + 1);
+const sayiBicimi = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: ondalik });
+const degerBicimi = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
+// Türkçede yüzde işareti sayının önüne yazılır; diğer birimler sona eklenir.
+const birimle = (metin: string) =>
+  !birim ? metin : birim.trim() === '%' ? `%${metin}` : `${metin} ${birim.trim()}`;
+
+const yEtiketleri = cizgiDegerleri.map((v) => birimle(sayiBicimi.format(v)));
+const sifirCizgisiVar = altSinir < 0 && ustSinir > 0;
+
+const yuvarla = (v: number) => Math.round(v * 10) / 10;
+
+function kur(W: number, H: number, fs: number) {
+  const harf = fs * 0.6;
+  const ust = Math.round(fs * 1.2);
+  const alt = Math.round(fs * 2.6);
+  const sol = Math.ceil(Math.max(...yEtiketleri.map((e) => e.length)) * harf + 12);
+  const enUzunAd = Math.max(...seriler.map((s) => s.ad.length));
+  const sag = Math.ceil(Math.min(W * 0.38, enUzunAd * harf + 26));
+  const cizimG = W - sol - sag;
+  const cizimY = H - ust - alt;
+
+  const x = (i: number) => (n === 1 ? sol + cizimG / 2 : sol + (cizimG * i) / (n - 1));
+  const y = (v: number) => ust + cizimY * (1 - (v - altSinir) / (ustSinir - altSinir));
+
+  const yCizgileri = cizgiDegerleri.map((v, i) => ({
+    y: yuvarla(y(v)),
+    etiket: yEtiketleri[i],
+    sifir: sifirCizgisiVar && v === 0,
+  }));
+
+  // X etiketleri: üst üste binmeyecek kadar seyrek, son nokta her zaman görünür.
+  const etiketG = Math.max(...etiketler.map((e) => String(e).length)) * harf + 14;
+  const atla = n === 1 ? 1 : Math.max(1, Math.ceil((etiketG * (n - 1)) / cizimG));
+  const xEtiketleri = etiketler
+    .map((e, i) => ({ x: yuvarla(x(i)), metin: String(e), i }))
+    .filter((e) => (n - 1 - e.i) % atla === 0);
+
+  const cizgiler = seriler.map((s, si) => ({
+    ad: s.ad,
+    renk: RENKLER[si],
+    kesik: si === 2,
+    d: s.veri.map((v, i) => `${i === 0 ? 'M' : 'L'}${yuvarla(x(i))} ${yuvarla(y(v))}`).join(' '),
+    ucX: yuvarla(x(n - 1)),
+    ucY: yuvarla(y(s.veri[n - 1])),
+    etiketY: y(s.veri[n - 1]),
+  }));
+
+  // Çizgi sonundaki adlar çakışıyorsa birbirinden uzaklaştır.
+  const aralik = fs * 1.35;
+  const sirali = [...cizgiler].sort((a, b) => a.etiketY - b.etiketY);
+  for (let i = 1; i < sirali.length; i++) {
+    sirali[i].etiketY = Math.max(sirali[i].etiketY, sirali[i - 1].etiketY + aralik);
+  }
+  const taban = ust + cizimY;
+  if (sirali[sirali.length - 1].etiketY > taban) {
+    sirali[sirali.length - 1].etiketY = taban;
+    for (let i = sirali.length - 2; i >= 0; i--) {
+      sirali[i].etiketY = Math.min(sirali[i].etiketY, sirali[i + 1].etiketY - aralik);
+    }
+  }
+  for (const c of cizgiler) c.etiketY = yuvarla(c.etiketY);
+
+  return { W, H, fs, sol, sag, ust, taban: yuvarla(taban), yCizgileri, xEtiketleri, cizgiler };
+}
+
+const gorunumler = [
+  { sinif: 'genis', ...kur(640, 360, 13) },
+  { sinif: 'dar', ...kur(360, 290, 12) },
+];
+
+const ozet = seriler
+  .map(
+    (s) =>
+      `${s.ad}: ${etiketler[0]} noktasında ${birimle(degerBicimi.format(s.veri[0]))}, ` +
+      `${etiketler[n - 1]} noktasında ${birimle(degerBicimi.format(s.veri[n - 1]))}`,
+  )
+  .join('; ');
+const erisimMetni = `${baslik}. Çizgi grafik. ${ozet}.`;
+---
+
+<figure class="grafik">
+  <figcaption class="grafik-baslik">{baslik}</figcaption>
+  {
+    gorunumler.map((g) => (
+      <svg
+        class={`grafik-svg grafik-${g.sinif}`}
+        viewBox={`0 0 ${g.W} ${g.H}`}
+        role="img"
+        aria-label={erisimMetni}
+        font-size={g.fs}
+      >
+        <g class="izgara">
+          {g.yCizgileri.map((c) => (
+            <>
+              <line class={c.sifir ? 'sifir' : undefined} x1={g.sol} x2={g.W - g.sag} y1={c.y} y2={c.y} />
+              <text class="deger" x={g.sol - 8} y={c.y} dy="0.32em" text-anchor="end">
+                {c.etiket}
+              </text>
+            </>
+          ))}
+        </g>
+        <g class="x-ekseni">
+          {g.xEtiketleri.map((e) => (
+            <text class="deger" x={e.x} y={g.taban + g.fs * 1.7} text-anchor="middle">
+              {e.metin}
+            </text>
+          ))}
+        </g>
+        {g.cizgiler.map((c) => (
+          <g class="seri">
+            <path d={c.d} stroke={c.renk} stroke-dasharray={c.kesik ? '6 4' : undefined} />
+            <line class="kilavuz" x1={c.ucX + 5} y1={c.ucY} x2={c.ucX + 13} y2={c.etiketY} stroke={c.renk} />
+            <circle class="uc" cx={c.ucX} cy={c.ucY} r="3.5" fill={c.renk} />
+            <text class="seri-adi" x={c.ucX + 17} y={c.etiketY} dy="0.32em">
+              {c.ad}
+            </text>
+          </g>
+        ))}
+      </svg>
+    ))
+  }
+  {kaynak && <p class="grafik-kaynak">{kaynak}</p>}
+</figure>
+
+<style>
+  .grafik {
+    margin: 2rem 0;
+    padding: 0;
+    container-type: inline-size;
+  }
+
+  .grafik-baslik {
+    margin: 0 0 0.5rem;
+    font-family: var(--sans);
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ink);
+    text-align: left;
+  }
+
+  .grafik-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .grafik-dar {
+    display: none;
+  }
+
+  @container (max-width: 540px) {
+    .grafik-genis {
+      display: none;
+    }
+    .grafik-dar {
+      display: block;
+    }
+  }
+
+  .izgara line {
+    stroke: var(--line);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+  }
+
+  .izgara line.sifir {
+    stroke: var(--ink-2);
+  }
+
+  .deger {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    fill: var(--ink-2);
+  }
+
+  .seri path {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .seri .kilavuz {
+    stroke-width: 1;
+  }
+
+  .seri .uc {
+    stroke: var(--paper);
+    stroke-width: 1.5;
+  }
+
+  .seri-adi {
+    font-family: var(--sans);
+    font-weight: 600;
+    fill: var(--ink);
+  }
+
+  .grafik-kaynak {
+    margin: 0.5rem 0 0;
+    font-family: var(--sans);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+</style>

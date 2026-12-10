@@ -1,0 +1,136 @@
+---
+baslik: "Strateji testinde kendini kandırmamak"
+ozet: "Aynı veride yeterince fikir denersen biri şans eseri iyi görünür. Deneme sayısını hesaba katan, kuralları veriye bakmadan sabitleyen test düzenim."
+tarih: 2026-11-23
+kategori: quant
+etiketler: ["backtest", "aşırı uyum", "sharpe oranı", "ön kayıt"]
+taslak: false
+---
+
+import LineChart from '../../components/LineChart.astro';
+
+export const denemeSayilari = ['1', '2', '5', '10', '20', '50', '100', '200', '500', '1000'];
+export const beklenenEnIyi = [0, 0.52, 1.19, 1.57, 1.9, 2.28, 2.53, 2.77, 3.05, 3.26];
+
+Bir strateji fikrini geçmiş veride denediğimde iki şeyi birden ölçmüş oluyorum: fikrin kendisini ve o fikre varana kadar kaç şey denediğimi. İkincisini hesaba katmazsam birincisi hakkında söylediğim her şey fazla iyimser çıkıyor. Bu yazıda kendi araştırma aracımda (`edgelab` adlı bir Python paketi) bu sorunu nasıl ele aldığımı anlatıyorum. Tek bir düşünce var: aynı veride yeterince varyant denersen biri şans eseri iyi görünür. O yüzden test, kaç şey denediğini bilmek zorunda, kurallar da sonuca bakmadan önce yazılmış olmak zorunda.
+
+## Seçim etkisi: en iyi deneme neden iyi görünür
+
+Sharpe oranı bir tahmindir, tahminin de hatası vardır. Gerçek Sharpe'ı sıfır olan bir strateji, $T$ dönemlik bir örneklemde tam sıfır çıkmaz; sıfırın etrafında, standart sapması kabaca $1/\sqrt{T-1}$ olan bir dağılımdan bir değer verir. Tek bir strateji için bu masum bir gürültüdür. Sorun, $N$ tane deneyip en iyisini seçtiğimde başlar, çünkü artık dağılımın ortasına değil sağ ucuna bakıyorum.
+
+Bailey ve López de Prado, gerçek Sharpe'ı sıfır olan $N$ bağımsız denemenin en iyisinin beklenen değeri için şu yaklaşımı verir:
+
+$$
+\mathbb{E}\left[\max_{n} \widehat{\mathrm{SR}}_n\right] \approx \sigma \left[ (1 - \gamma)\, \Phi^{-1}\!\left(1 - \frac{1}{N}\right) + \gamma\, \Phi^{-1}\!\left(1 - \frac{1}{N e}\right) \right]
+$$
+
+Burada $\sigma$ denemelerin Sharpe tahminlerinin standart sapması, $\Phi^{-1}$ standart normal dağılımın ters birikimli fonksiyonu, $\gamma \approx 0{,}5772$ Euler–Mascheroni sabiti, $e$ doğal logaritmanın tabanıdır.
+
+<LineChart
+  baslik="Gerçek Sharpe 0 iken en iyi denemenin beklenen Sharpe'ı"
+  seriler={[{ ad: 'Beklenen en iyi', veri: beklenenEnIyi }]}
+  etiketler={denemeSayilari}
+  birim="σ"
+  kaynak="Yatay eksen: deneme sayısı (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000). Noktalar eşit aralıklı dizilmiştir, eksen doğrusal değildir. Dikey eksen: Sharpe tahminlerinin standart sapması cinsinden. Yukarıdaki formülden hesaplanmıştır; piyasa verisi ya da bir stratejinin sonucu değildir."
+/>
+
+Formül $N = 1$ için tanımlı değildir; tek denemede seçim olmadığı için beklenen değer sıfırdır, grafikteki ilk nokta bunu gösterir. Yaklaşım küçük $N$ değerlerinde kabadır ($N = 2$ için kesin değer yaklaşık 0,56, formül 0,52 verir), büyüdükçe iyileşir. Eğri önce hızlı, sonra yavaş yükselir: 10 denemede 1,57σ, 100 denemede 2,53σ, 1000 denemede 3,26σ.
+
+Bunu bir ölçeğe oturtmak için saf aritmetik bir örnek: 1000 günlük gözlemde dönemlik Sharpe'ın standart hatası yaklaşık 0,032'dir. Yılda 252 işlem günüyle yıllığa çevrilince bu yaklaşık 0,50 eder. Hiçbir işe yaramayan 100 kural denersem, en iyisinin yıllık Sharpe'ının 1,27 dolayında çıkmasını beklerim. Yani 100 deneme yapmış biri için 1,3'lük bir Sharpe kanıt değil, başlangıç çizgisidir.
+
+## Deflated Sharpe oranı
+
+Deflated Sharpe oranı (DSR) bu başlangıç çizgisini testin içine koyar. Önce olasılıksal Sharpe oranına (PSR) bakmak gerekir: gözlenen Sharpe'ın belirli bir eşik değeri $\mathrm{SR}^*$ üzerinde olduğuna ne kadar güvenebilirim?
+
+$$
+\mathrm{PSR}(\mathrm{SR}^*) = \Phi\!\left( \frac{\left(\widehat{\mathrm{SR}} - \mathrm{SR}^*\right)\sqrt{T - 1}}{\sqrt{1 - \hat{\gamma}_3\, \widehat{\mathrm{SR}} + \dfrac{\hat{\gamma}_4 - 1}{4}\, \widehat{\mathrm{SR}}^2}} \right)
+$$
+
+$\widehat{\mathrm{SR}}$ dönemlik, yani yıllıklandırılmamış Sharpe'tır ([tanımı biçim rehberinde](../bicim-rehberi/)); $T$ getiri gözlemi sayısı, $\hat{\gamma}_3$ getirilerin çarpıklığı, $\hat{\gamma}_4$ basıklığıdır. Basıklık burada fazlalık değil ham değerdir, normal dağılımda 3 eder. DSR, eşiği sıfır yerine beklenen en büyük değere koyulmuş PSR'dir:
+
+$$
+\mathrm{DSR} = \mathrm{PSR}(\mathrm{SR}_0), \qquad \mathrm{SR}_0 = \sigma \left[ (1 - \gamma)\, \Phi^{-1}\!\left(1 - \frac{1}{N}\right) + \gamma\, \Phi^{-1}\!\left(1 - \frac{1}{N e}\right) \right]
+$$
+
+Böylece dört şey birden düzeltilir. Deneme sayısı arttıkça eşik yükselir. Örneklem kısaldıkça $\sqrt{T-1}$ küçülür ve aynı fark daha az güven verir. Negatif çarpıklık ve kalın kuyruklar paydayı büyütür; seyrek ama büyük kayıpları olan bir strateji, aynı Sharpe'a sahip düzgün bir stratejiden daha az inandırıcı sayılır. Yıllık Sharpe'ı bu formüle doğrudan koymak birimleri karıştırır; hesap dönemlik değerle yapılır.
+
+```python
+import numpy as np
+from scipy.stats import kurtosis, norm, skew
+
+EULER_GAMMA = 0.5772156649015329
+
+
+def beklenen_en_iyi_sharpe(deneme_sayisi, sharpe_std):
+    """Gerçek Sharpe'ı 0 olan N denemenin en iyisinin beklenen Sharpe'ı."""
+    if deneme_sayisi < 2:
+        return 0.0
+    n = deneme_sayisi
+    return sharpe_std * (
+        (1 - EULER_GAMMA) * norm.ppf(1 - 1 / n)
+        + EULER_GAMMA * norm.ppf(1 - 1 / (n * np.e))
+    )
+
+
+def deflated_sharpe(getiriler, deneme_sayisi, sharpe_std=None):
+    """Dönemlik getirilerden DSR. Sharpe yıllıklandırılmaz."""
+    r = np.asarray(getiriler, dtype=float)
+    t = r.size
+    sr = r.mean() / r.std(ddof=1)
+    carpiklik = skew(r)
+    basiklik = kurtosis(r, fisher=False)  # normal dağılımda 3
+    if sharpe_std is None:
+        # Denemelerin Sharpe'ları elde yoksa: sıfır hipotezi altındaki standart hata
+        sharpe_std = np.sqrt(1 / (t - 1))
+    sr0 = beklenen_en_iyi_sharpe(deneme_sayisi, sharpe_std)
+    payda = np.sqrt(1 - carpiklik * sr + (basiklik - 1) / 4 * sr**2)
+    return float(norm.cdf((sr - sr0) * np.sqrt(t - 1) / payda))
+```
+
+Makalede $\sigma$, denenen bütün varyantların Sharpe tahminlerinin standart sapmasıdır. Benim araştırma çerçevemdeki sürüm günlük portföy getirileriyle çalışıyor ve $\sigma$ yerine $\sqrt{1/(T-1)}$ kullanıyor; yukarıdaki kodda varsayılan da bu. Bu bir sadeleştirme: varyantların Sharpe'ları birbirinden bu standart hatadan daha fazla ayrışıyorsa eşik olması gerekenden düşük kalır.
+
+## Ön kayıt: kurallar veriye bakmadan önce yazılır
+
+DSR'nin girdisi deneme sayısıdır, onu da ancak denemeleri yazarak bilebilirim. Her çalışma için koşudan önce `PREREG_` ile başlayan bir dosya açıyorum. Dosya çoğu zaman neyin henüz yapılmadığını söyleyerek başlar: veri indirilmeden, varyantlar çalıştırılmadan önce yazıldığını. Ardından şunlar gelir:
+
+- Gerekçe ve sinyalin nasıl kurulduğu, hangi verinin hangi andan itibaren bilindiği dahil.
+- Her varyantın kimliği ve kuralı, tablo hâlinde.
+- Maliyet varsayımı ve maliyetin iki katına çıkarıldığı stres satırı.
+- Eğitim, doğrulama ve ayrılmış son dönemin tarihleri.
+- Geçme koşulları: Sharpe eşiği, o ailedeki varyant sayısıyla hesaplanan DSR eşiği, takvim yıllarının kaçının pozitif olması gerektiği, aile düzeyinde SPA p-değeri.
+- O güne kadarki toplam deneme sayısı ve bu çalışmanın ona kaç varyant eklediği.
+- Bilinen sınırlar.
+
+Ayrılmış son dönem için koşul tek atıştır. Eğitim ve doğrulama koşullarını geçen varyantlardan doğrulamada en iyi olanı, parametreleri dondurulmuş hâlde son dönemde bir kez çalıştırılır ve sonuç neyse o raporlanır. Hiçbiri geçmezse son dönem hiç açılmaz. Koşudan sonra yazılan `RESULTS_` dosyası ön kayda ve onun veriden önce atılmış commit'ine atıf yapar, kararı en başta verir. Başarısız bir kuralın tersini alıp "bulgu" diye sunmak da yasak; sonucu gördükten sonra işaret çevirmek yeni bir denemedir, eskisinin düzeltmesi değil.
+
+Reddedilen fikirleri silmiyorum, `REJECTED/` altında tutuyorum; bir kısmının yanında neden yanıldığımı anlatan bir not var. İki gerekçem var. Birincisi, deneme sayısı reddedilenleri de kapsar; silersem $N$ küçülür ve sonraki her test olduğundan iyi görünür. İkincisi, notlarda "yapmayacaklarım" diye bir bölüm var: eşiği gevşetmek, olay sayısını artırmak için başka bir tetikleyici eklemek, evreni genişletmek. Bunlar fikir tutmadığında ilk akla gelen kurtarma hamleleri ve her biri veriye bakarak yapılmış yeni bir denemedir.
+
+## Diğer korumalar
+
+Kodda bunların yanında duran, her biri ayrı bir hatayı kapatan parçalar:
+
+- **Kapanmış mumda karar, sonraki mumun getirisi.** `backtest.py` içinde $t$ mumunun kapanışında alınan pozisyon $t+1$ mumunun getirisini kazanır. Sinyalin, kendisini üreten mumun getirisini toplamasını engeller.
+- **Komisyon ve fonlama dahil.** Her pozisyon değişiminde komisyon düşülür; sürekli vadeli sözleşmelerde tutulan pozisyona fonlama ödemesi işlenir. Sık el değiştiren kurallar çoğu zaman burada biter.
+- **Walk-forward.** `validation.py` örneklemi dilimlere böler, `walkforward.py` eğitim penceresini kaydırarak ilerler. Sonucun tek bir döneme yaslanıp yaslanmadığını gösterir.
+- **Kilitli son dönem.** Araştırma çerçevesinin veri yükleyicisi, açıkça istenmedikçe son dönemin başlangıç tarihinden sonraki bütün mumları atar. Disiplini niyete değil varsayılan davranışa bağlar.
+- **Tesadüfe karşı ölçütler.** Blok bootstrap ile Sharpe için güven aralığı, getirilerin işaretini bloklar hâlinde çeviren permütasyon testi ve pozisyon serisini zamanda kaydırıp zamanlamayı bozan bir boş dağılım.
+- **PBO.** `pbo.py`, varyantların getiri matrisini parçalara bölüp her kombinasyonda örneklem içi birincinin örneklem dışındaki sırasına bakar. Birinci, çoğu kombinasyonda medyanın altına düşüyorsa seçim aşırı uyumdur.
+- **SPA ve StepM.** O güne kadar denenen bütün varyantlar `arch` kütüphanesiyle birlikte test edilir: en iyinin üstünlüğü, hepsi hesaba katıldığında şansla açıklanabilir mi? Son dönem bu teste de yüklenmez.
+
+Sonuçlar `gates/multilevel.py` içinde üç kademeye göre sınıflanır: tek başına canlıya alınabilir, gölgede izlenir, sepete bileşen olabilir. Her kademe aynı yedi ölçüte farklı eşikler uygular ve belirli sayıda ölçütün geçilmesini ister. Net Sharpe sıfır ya da negatifse diğer ölçütler ne derse desin sonuç rettir. Sepet için ayrıca portföy düzeyinde koşullar vardır ve hepsinin geçilmesi gerekir.
+
+## Bu yöntemin korumadığı yerler
+
+Deneme sayısının kendisi bir tahmindir. Ön kayıt dosyalarımın bazılarında toplam "en az" diye yazılı, çünkü grafiğe bakıp vazgeçtiğim fikirler hiçbir yerde sayılmıyor. Formül bağımsız deneme varsayar; benim varyantlarım birbirine benzer, etkin sayı yazdığımdan farklıdır.
+
+Ayrılmış son dönem de zamanla yıpranır. Her çalışma onu bir kez kullanır ama çalışmalar aynı dönemi paylaşır; yeterince çalışma oraya ulaşırsa o da denenmiş veri olur.
+
+Bunların hiçbiri rejim değişimine karşı korumaz: geçmişte gerçekten var olan bir etki, piyasa yapısı değişince kaybolabilir. Veri hatalarına karşı da korumaz. Kapanış fiyatından işlem varsayımı gerçek emir defterini temsil etmez.
+
+Bu düzenin pratikteki sonucu, fikirlerin çoğunun reddedilmesidir. Bunu yöntemin kusuru saymıyorum; yaptığı iş tam olarak bu.
+
+## Kaynaklar
+
+- Bailey, D. H. ve López de Prado, M. (2014). "The Deflated Sharpe Ratio: Correcting for Selection Bias, Backtest Overfitting, and Non-Normality." *The Journal of Portfolio Management*.
+- Bailey, D. H., Borwein, J. M., López de Prado, M. ve Zhu, Q. J. (2017). "The Probability of Backtest Overfitting." *Journal of Computational Finance*. Çalışma metni 2014'ten beri dolaşımdadır.
+- Hansen, P. R. (2005). "A Test for Superior Predictive Ability." *Journal of Business & Economic Statistics*.

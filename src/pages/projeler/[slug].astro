@@ -1,0 +1,85 @@
+---
+import 'katex/dist/katex.min.css';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { DURUMLAR } from '../../site';
+import { projeleriGetir, yol, type Proje } from '../../lib/icerik';
+
+export async function getStaticPaths() {
+  const projeler = await projeleriGetir();
+  return projeler.map((proje) => ({ params: { slug: proje.id }, props: { proje } }));
+}
+
+interface Props {
+  proje: Proje;
+}
+
+const { proje } = Astro.props;
+const { ad, ozet, durum, teknolojiler, repo, demo } = proje.data;
+const { Content } = await render(proje);
+---
+
+<Base baslik={ad} aciklama={ozet}>
+  <div class="wrap">
+    <article class="yazi">
+      <header class="yazi-bas">
+        <a class="etiket" href={yol('/projeler/')}>Proje</a>
+        <h1>{ad}</h1>
+        <p class="giris">{ozet}</p>
+      </header>
+
+      <dl class="kunye">
+        <div>
+          <dt>Durum</dt>
+          <dd><span class="durum" data-durum={durum}>{DURUMLAR[durum]}</span></dd>
+        </div>
+        {
+          teknolojiler.length > 0 && (
+            <div>
+              <dt>Teknolojiler</dt>
+              <dd>
+                <ul class="teknolojiler">
+                  {teknolojiler.map((t) => (
+                    <li>{t}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )
+        }
+        {
+          (repo || demo) && (
+            <div>
+              <dt>Bağlantılar</dt>
+              <dd class="baglar">
+                {repo && (
+                  <a href={repo} rel="noopener">
+                    Kaynak kod
+                  </a>
+                )}
+                {demo && (
+                  <a href={demo} rel="noopener">
+                    Canlı demo
+                  </a>
+                )}
+              </dd>
+            </div>
+          )
+        }
+      </dl>
+
+      <div class="yazi-govde">
+        <div class="prose">
+          <Content />
+        </div>
+      </div>
+    </article>
+
+    <nav class="komsular" aria-label="Proje gezinme">
+      <a href={yol('/projeler/')}>
+        <span class="etiket">← Geri</span>
+        <span class="ad ciz">Tüm projeler</span>
+      </a>
+    </nav>
+  </div>
+</Base>

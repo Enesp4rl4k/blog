@@ -1,0 +1,116 @@
+---
+import 'katex/dist/katex.min.css';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { SITE, KATEGORILER, FINANS_KATEGORILERI, YASAL_UYARI } from '../../site';
+import { yazilariGetir, yol, tarihYaz, okumaSuresi, type Yazi } from '../../lib/icerik';
+
+export async function getStaticPaths() {
+  const yazilar = await yazilariGetir(); // yeniden eskiye
+  return yazilar.map((yazi, i) => ({
+    params: { slug: yazi.id },
+    props: {
+      yazi,
+      onceki: yazilar[i + 1] ?? null, // daha eski
+      sonraki: yazilar[i - 1] ?? null, // daha yeni
+    },
+  }));
+}
+
+interface Props {
+  yazi: Yazi;
+  onceki: Yazi | null;
+  sonraki: Yazi | null;
+}
+
+const { yazi, onceki, sonraki } = Astro.props;
+const { baslik, ozet, tarih, guncelleme, kategori, etiketler } = yazi.data;
+const { Content } = await render(yazi);
+const sure = okumaSuresi(yazi.body);
+const finans = FINANS_KATEGORILERI.includes(kategori);
+---
+
+<Base baslik={baslik} aciklama={ozet} tur="article" yayinTarihi={tarih} guncellemeTarihi={guncelleme}>
+  <div class="wrap">
+    <article class="yazi">
+      <header class="yazi-bas">
+        <a class="etiket" href={yol(`/konu/${kategori}/`)}>{KATEGORILER[kategori]}</a>
+        <h1>{baslik}</h1>
+        <p class="giris">{ozet}</p>
+      </header>
+
+      <dl class="kunye">
+        <div>
+          <dt>Yayın</dt>
+          <dd><time datetime={tarih.toISOString()}>{tarihYaz(tarih)}</time></dd>
+        </div>
+        {
+          guncelleme && (
+            <div>
+              <dt>Güncelleme</dt>
+              <dd>
+                <time datetime={guncelleme.toISOString()}>{tarihYaz(guncelleme)}</time>
+              </dd>
+            </div>
+          )
+        }
+        <div>
+          <dt>Okuma süresi</dt>
+          <dd>{sure} dakika</dd>
+        </div>
+        {
+          SITE.yazar && (
+            <div>
+              <dt>Yazar</dt>
+              <dd>{SITE.yazar}</dd>
+            </div>
+          )
+        }
+      </dl>
+
+      <div class="yazi-govde">
+        <div class="prose">
+          <Content />
+        </div>
+
+        <footer class="yazi-son">
+          {
+            etiketler.length > 0 && (
+              <ul class="etiketler" aria-label="Etiketler">
+                {etiketler.map((e) => (
+                  <li>{e}</li>
+                ))}
+              </ul>
+            )
+          }
+          {
+            finans && (
+              <p class="uyari" role="note">
+                <strong>Not.</strong> {YASAL_UYARI}
+              </p>
+            )
+          }
+        </footer>
+      </div>
+    </article>
+
+    {
+      (onceki || sonraki) && (
+        <nav class="komsular" aria-label="Önceki ve sonraki yazı">
+          {onceki && (
+            <a class="onceki" href={yol(`/yazilar/${onceki.id}/`)}>
+              <span class="etiket">← Önceki yazı</span>
+              <span class="ad ciz">{onceki.data.baslik}</span>
+            </a>
+          )}
+          {sonraki && (
+            <a class="sonraki" href={yol(`/yazilar/${sonraki.id}/`)}>
+              <span class="etiket">Sonraki yazı →</span>
+              <span class="ad ciz">{sonraki.data.baslik}</span>
+            </a>
+          )}
+        </nav>
+      )
+    }
+  </div>
+</Base>

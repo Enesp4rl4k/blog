@@ -1,0 +1,53 @@
+---
+import Base from '../../layouts/Base.astro';
+import YaziListesi from '../../components/YaziListesi.astro';
+import { KATEGORILER, FINANS_KATEGORILERI, YASAL_UYARI, type Kategori } from '../../site';
+import { yazilariGetir, yol } from '../../lib/icerik';
+
+export function getStaticPaths() {
+  // Yazısı olmayan konular için de sayfa üretilir.
+  return Object.keys(KATEGORILER).map((kategori) => ({ params: { kategori } }));
+}
+
+const kategori = Astro.params.kategori as Kategori;
+const ad = KATEGORILER[kategori];
+const tumYazilar = await yazilariGetir();
+const yazilar = tumYazilar.filter((y) => y.data.kategori === kategori);
+
+const kategoriler = Object.entries(KATEGORILER) as [Kategori, string][];
+const sayi = (k: Kategori) => tumYazilar.filter((y) => y.data.kategori === k).length;
+---
+
+<Base baslik={ad} aciklama={`Atölye'de “${ad}” konusundaki yazılar.`}>
+  <div class="wrap">
+    <header class="sayfa-bas">
+      <span class="etiket">Konu</span>
+      <h1>{ad}</h1>
+    </header>
+
+    <nav class="suzgec" aria-label="Konuya göre süz">
+      <ul>
+        <li>
+          <a href={yol('/yazilar/')}>
+            Tümü <span class="sayi">{tumYazilar.length}</span>
+          </a>
+        </li>
+        {
+          kategoriler.map(([anahtar, etiket]) => (
+            <li>
+              <a href={yol(`/konu/${anahtar}/`)} aria-current={anahtar === kategori ? 'page' : undefined}>
+                {etiket} <span class="sayi">{sayi(anahtar)}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <section class="yil-grubu" aria-label={`${ad} yazıları`}>
+      <YaziListesi yazilar={yazilar} seviye={2} kategoriGoster={false} bosMetin="Bu konuda henüz yazı yok." />
+    </section>
+
+    {FINANS_KATEGORILERI.includes(kategori) && yazilar.length > 0 && <p class="uyari">{YASAL_UYARI}</p>}
+  </div>
+</Base>

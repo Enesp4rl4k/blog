@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import { yol } from '../lib/icerik';
+---
+
+<Base baslik="Sayfa bulunamadı" aciklama="Aradığın sayfa bu adreste yok." indeksleme={false}>
+  <div class="wrap kayip">
+    <p class="kod">404</p>
+    <h1>Sayfa bulunamadı</h1>
+    <p>Bu adreste bir sayfa yok. Bağlantı eskimiş ya da adres yanlış yazılmış olabilir.</p>
+    <ul>
+      <li><a href={yol('/')}>Ana sayfa</a></li>
+      <li><a href={yol('/yazilar/')}>Yazılar</a></li>
+      <li><a href={yol('/projeler/')}>Projeler</a></li>
+    </ul>
+  </div>
+</Base>

@@ -1,0 +1,124 @@
+---
+baslik: "Yazılarda formül, kod, tablo ve grafik"
+ozet: "Bu sitedeki yazılarda kullandığım biçim öğelerinin çalışan örnekleri. Sayılar gösterim amaçlıdır, araştırma bulgusu değildir."
+tarih: 2026-11-21
+kategori: quant
+etiketler: ["rehber", "biçim", "örnek"]
+---
+
+import LineChart from '../../components/LineChart.astro';
+
+export const yillar = Array.from(Array(11).keys());
+export const buyume = (oran) => yillar.map((t) => Math.round(100 * Math.pow(1 + oran, t) * 100) / 100);
+export const yuzde10 = buyume(0.1);
+export const yuzde20 = buyume(0.2);
+
+Bu sayfa hem kendime not hem de bir görüntüleme testi: formül, kod, tablo ve grafik bu sitede nasıl görünüyor, hepsini tek yerde deniyorum. Aşağıdaki bütün sayılar örnek olsun diye seçildi. Hiçbiri gerçek bir şirkete, piyasaya ya da araştırma sonucuna ait değil.
+
+## Formüller
+
+Satır içi formül tek dolar işareti arasına yazılır. Örneğin bileşik büyüme: $A_t = A_0 (1 + r)^t$. Burada $A_0$ başlangıç tutarı, $r$ yıllık oran, $t$ yıl sayısıdır.
+
+Ayrı satırda duran formüller çift dolar işareti arasına yazılır.
+
+### Sharpe oranı
+
+Dönemlik fazla getirilerin ortalamasının standart sapmasına bölümü:
+
+$$
+S = \frac{\bar{r}_e}{\sigma_e}, \qquad r_{e,t} = r_t - r_{f,t}
+$$
+
+Yıllığa çevirmek için yıldaki dönem sayısı $N$ ile ölçeklenir (günlük veride çoğunlukla $N = 252$):
+
+$$
+S_N = \sqrt{N} \cdot \frac{\bar{r}_e}{\sigma_e}
+$$
+
+### İndirgenmiş nakit akışı
+
+Açık tahmin dönemi $T$ yıl, iskonto oranı $r$, uç büyüme oranı $g$ olsun. $\mathrm{SNA}_t$ ilgili yılın serbest nakit akışıdır:
+
+$$
+V_0 = \sum_{t=1}^{T} \frac{\mathrm{SNA}_t}{(1 + r)^t} + \frac{\mathrm{UD}_T}{(1 + r)^T}
+$$
+
+Uç değer, son yılın nakit akışının sabit oranla sonsuza dek büyüdüğü varsayımıyla hesaplanır:
+
+$$
+\mathrm{UD}_T = \frac{\mathrm{SNA}_T \, (1 + g)}{r - g}, \qquad r > g
+$$
+
+## Kod
+
+Kod blokları dil adıyla açılır, böylece renklendirilir. Yukarıdaki yıllık Sharpe formülünün `numpy` ile yazılmış hâli:
+
+```python
+import numpy as np
+
+
+def yillik_sharpe(getiriler, risksiz_yillik=0.0, donem_sayisi=252):
+    """Dönemlik basit getirilerden yıllıklandırılmış Sharpe oranı."""
+    getiriler = np.asarray(getiriler, dtype=float)
+    donemlik_risksiz = (1 + risksiz_yillik) ** (1 / donem_sayisi) - 1
+    fazla = getiriler - donemlik_risksiz
+    oynaklik = fazla.std(ddof=1)
+    if oynaklik == 0:
+        return float("nan")
+    return float(np.sqrt(donem_sayisi) * fazla.mean() / oynaklik)
+```
+
+Çalıştırma adımlarını da ayrı bir blokta veriyorum:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install numpy
+python sharpe.py
+```
+
+Yazı içinde geçen kısa adlar için ters tırnak yeterli: `ddof=1` örneklem standart sapmasını verir.
+
+## Tablo
+
+Değerleme yazılarında varsayımları sonuçtan önce, tablo hâlinde veriyorum. Aşağıdaki tablo yalnızca biçimi gösterir.
+
+| Varsayım (örnek değerler) | Simge | Değer |
+| :--- | :---: | ---: |
+| Açık tahmin dönemi | $T$ | 5 yıl |
+| İlk yıl serbest nakit akışı | $\mathrm{SNA}_1$ | 100 birim |
+| Tahmin dönemi büyümesi | — | %8 |
+| İskonto oranı | $r$ | %12 |
+| Uç büyüme oranı | $g$ | %3 |
+
+> Bu tablodaki değerler uydurmadır ve yalnızca tablonun nasıl göründüğünü denemek içindir. Gerçek bir değerleme yazısında her satırın yanında kaynağı ve gerekçesi yer alır.
+
+## Grafik
+
+Grafikler derleme sırasında SVG olarak çizilir, tarayıcıda JavaScript çalışmaz. Aşağıdaki örnekte veri bir dosyadan gelmiyor; 100 TL'nin iki sabit yıllık oranla on yıldaki bileşik büyümesi, yukarıdaki $A_t = A_0 (1 + r)^t$ formülünden sayfanın içinde hesaplanıyor.
+
+<LineChart
+  baslik="100 TL'nin sabit oranla bileşik büyümesi"
+  seriler={[
+    { ad: '%20', veri: yuzde20 },
+    { ad: '%10', veri: yuzde10 },
+  ]}
+  etiketler={yillar.map((t) => String(t))}
+  birim="TL"
+  kaynak="Yatay eksen: yıl. Formülden hesaplanan örnek; piyasa verisi ya da getiri beklentisi değildir."
+/>
+
+## Listeler
+
+Bir araştırma yazısını yayınlamadan önce izlediğim sıra:
+
+1. Soruyu ve sınanacak hipotezi tek cümleyle yaz.
+2. Veri kaynağını, dönemi ve yapılan temizliği belirt.
+3. Kodu baştan sona yeniden çalıştır, sonuçların aynı çıktığını gör.
+4. Varsayımları ve sonucun onlara duyarlılığını ekle.
+
+Yazının sonunda bulunmasını istediğim şeyler:
+
+- Yöntemin sınırları
+- Denenip işe yaramayan yaklaşımlar
+- Kodun ya da hesap adımlarının bulunduğu yer

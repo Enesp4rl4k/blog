@@ -1,0 +1,62 @@
+---
+import Base from '../layouts/Base.astro';
+import YaziListesi from '../components/YaziListesi.astro';
+import ProjeKarti from '../components/ProjeKarti.astro';
+import { yazilariGetir, projeleriGetir, yol } from '../lib/icerik';
+
+const yazilar = await yazilariGetir();
+const projeler = await projeleriGetir();
+const sonYazilar = yazilar.slice(0, 6);
+---
+
+<Base>
+  <div class="wrap">
+    <header class="kunye-ust">
+      <h1>Kendi yazdığım projeler ve <em>yapay zekâ, quant, şirket değerleme</em> üzerine araştırma notları.</h1>
+      <p class="giris">
+        Atölye kişisel bir blog. Geliştirdiğim yazılımları ve bu üç alanda yaptığım çalışmaları, yöntemi ve
+        hesabıyla birlikte burada yayınlıyorum.
+      </p>
+    </header>
+
+    <section class="bolum" aria-labelledby="son-yazilar">
+      <div class="bolum-bas">
+        <h2 id="son-yazilar">Son yazılar</h2>
+        {
+          yazilar.length > sonYazilar.length && (
+            <a href={yol('/yazilar/')}>
+              <span class="ciz">Tüm yazılar ({yazilar.length})</span>
+            </a>
+          )
+        }
+      </div>
+      <YaziListesi yazilar={sonYazilar} seviye={3} />
+    </section>
+
+    <section class="bolum" aria-labelledby="projeler">
+      <div class="bolum-bas">
+        <h2 id="projeler">Projeler</h2>
+        {
+          projeler.length > 0 && (
+            <a href={yol('/projeler/')}>
+              <span class="ciz">Proje sayfası</span>
+            </a>
+          )
+        }
+      </div>
+      {
+        projeler.length === 0 ? (
+          <p class="bos">Henüz yayınlanmış proje yok.</p>
+        ) : (
+          <ul class="proje-izgarasi">
+            {projeler.map((proje) => (
+              <li>
+                <ProjeKarti proje={proje} seviye={3} />
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </section>
+  </div>
+</Base>

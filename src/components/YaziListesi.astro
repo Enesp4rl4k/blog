@@ -1,0 +1,46 @@
+---
+import { KATEGORILER } from '../site';
+import { yol, tarihYaz, type Yazi } from '../lib/icerik';
+
+interface Props {
+  yazilar: Yazi[];
+  /** Satır başlıklarının düzeyi; bulunduğu bölümün bir altı olmalı. */
+  seviye?: 2 | 3;
+  kategoriGoster?: boolean;
+  bosMetin?: string;
+}
+
+const { yazilar, seviye = 3, kategoriGoster = true, bosMetin = 'Henüz yayınlanmış yazı yok.' } = Astro.props;
+const Baslik = `h${seviye}` as 'h2' | 'h3';
+---
+
+{
+  yazilar.length === 0 ? (
+    <p class="bos">{bosMetin}</p>
+  ) : (
+    <ol class="yazi-listesi" reversed>
+      {yazilar.map((yazi) => (
+        <li class="yazi-satiri">
+          <div class="ust-bilgi">
+            <time class="etiket" datetime={yazi.data.tarih.toISOString()}>
+              {tarihYaz(yazi.data.tarih)}
+            </time>
+            {kategoriGoster && (
+              <a class="etiket" href={yol(`/konu/${yazi.data.kategori}/`)}>
+                {KATEGORILER[yazi.data.kategori]}
+              </a>
+            )}
+          </div>
+          <div class="govde">
+            <Baslik class="baslik">
+              <a class="ciz" href={yol(`/yazilar/${yazi.id}/`)}>
+                {yazi.data.baslik}
+              </a>
+            </Baslik>
+            <p class="ozet">{yazi.data.ozet}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  )
+}

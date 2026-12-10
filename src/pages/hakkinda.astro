@@ -1,0 +1,68 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE, KATEGORILER, YASAL_UYARI } from '../site';
+import { yol } from '../lib/icerik';
+
+const kategoriler = Object.entries(KATEGORILER);
+---
+
+<Base baslik="Hakkında" aciklama={SITE.aciklama}>
+  <div class="wrap">
+    <article class="yazi">
+      <header class="yazi-bas">
+        <span class="etiket">Hakkında</span>
+        <h1>Bu site ne için var?</h1>
+      </header>
+
+      <div class="yazi-govde">
+        <div class="prose">
+          <p>
+            Atölye benim kişisel blogum. Burada iki şey yayınlıyorum: kendi geliştirdiğim yazılım projeleri ve
+            yapay zekâ, quant finans ve şirket değerleme üzerine yaptığım araştırmalar.
+          </p>
+          <p>
+            Yazılarda yalnızca sonucu değil, yöntemi ve varsayımları da göstermeye çalışıyorum; mümkün olan
+            yerde kodu da ekliyorum.
+          </p>
+
+          <h2>Sitede neler var</h2>
+          <ul>
+            <li>
+              <a href={yol('/projeler/')}>Projeler</a>: geliştirdiğim yazılımlar; ne yaptıkları, hangi durumda
+              oldukları ve kaynak kodları.
+            </li>
+            <li>
+              <a href={yol('/yazilar/')}>Yazılar</a>: araştırma notları ve çalışma kayıtları. Konulara göre de
+              okunabilir:
+              <ul>
+                {
+                  kategoriler.map(([anahtar, ad]) => (
+                    <li>
+                      <a href={yol(`/konu/${anahtar}/`)}>{ad}</a>
+                    </li>
+                  ))
+                }
+              </ul>
+            </li>
+          </ul>
+
+          <h2>Finans yazıları için not</h2>
+          <p>{YASAL_UYARI} Yazılardaki hesaplar ve modeller hatalı ya da eksik olabilir; kararlarını kendi araştırmana dayandır.</p>
+
+          <h2>Takip etmek için</h2>
+          <p>
+            Yeni yazılar <a href={yol('/rss.xml')}>RSS akışına</a> düşer.
+            {
+              SITE.github && (
+                <>
+                  {' '}
+                  Projelerin kaynak kodu <a href={SITE.github} rel="me noopener">GitHub hesabımda</a>.
+                </>
+              )
+            }
+          </p>
+        </div>
+      </div>
+    </article>
+  </div>
+</Base>

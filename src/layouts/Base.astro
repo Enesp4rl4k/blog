@@ -1,0 +1,76 @@
+---
+import '@fontsource-variable/newsreader';
+import '@fontsource-variable/newsreader/wght-italic.css';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '../styles/global.css';
+
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { SITE } from '../site';
+import { yol } from '../lib/icerik';
+
+interface Props {
+  baslik?: string;
+  aciklama?: string;
+  tur?: 'website' | 'article';
+  yayinTarihi?: Date;
+  guncellemeTarihi?: Date;
+  indeksleme?: boolean;
+}
+
+const {
+  baslik,
+  aciklama = SITE.aciklama,
+  tur = 'website',
+  yayinTarihi,
+  guncellemeTarihi,
+  indeksleme = true,
+} = Astro.props;
+
+const tamBaslik = baslik ? `${baslik} · ${SITE.ad}` : `${SITE.ad} — ${SITE.slogan}`;
+const kanonik = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+---
+
+<!doctype html>
+<html lang={SITE.dil}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      try {
+        var t = localStorage.getItem('tema');
+        if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    </script>
+    <title>{tamBaslik}</title>
+    <meta name="description" content={aciklama} />
+    {SITE.yazar && <meta name="author" content={SITE.yazar} />}
+    {!indeksleme && <meta name="robots" content="noindex" />}
+    {kanonik && <link rel="canonical" href={kanonik} />}
+    <link rel="icon" type="image/svg+xml" href={yol('/favicon.svg')} />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.ad} — RSS`} href={yol('/rss.xml')} />
+    <meta name="color-scheme" content="light dark" />
+
+    <meta property="og:site_name" content={SITE.ad} />
+    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:type" content={tur} />
+    <meta property="og:title" content={baslik ?? SITE.ad} />
+    <meta property="og:description" content={aciklama} />
+    {kanonik && <meta property="og:url" content={kanonik} />}
+    {yayinTarihi && <meta property="article:published_time" content={yayinTarihi.toISOString()} />}
+    {guncellemeTarihi && <meta property="article:modified_time" content={guncellemeTarihi.toISOString()} />}
+    <meta name="twitter:card" content="summary" />
+  </head>
+  <body>
+    <a class="atla" href="#icerik">İçeriğe geç</a>
+    <Header />
+    <main id="icerik" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

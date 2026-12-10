@@ -1,0 +1,61 @@
+---
+import Base from '../../layouts/Base.astro';
+import YaziListesi from '../../components/YaziListesi.astro';
+import { KATEGORILER, type Kategori } from '../../site';
+import { yazilariGetir, yol, type Yazi } from '../../lib/icerik';
+
+const yazilar = await yazilariGetir();
+
+// Yıllara göre grupla; yazılar zaten yeniden eskiye sıralı.
+const yillar = new Map<number, Yazi[]>();
+for (const yazi of yazilar) {
+  const yil = yazi.data.tarih.getFullYear();
+  if (!yillar.has(yil)) yillar.set(yil, []);
+  yillar.get(yil)!.push(yazi);
+}
+
+const kategoriler = Object.entries(KATEGORILER) as [Kategori, string][];
+const sayi = (k: Kategori) => yazilar.filter((y) => y.data.kategori === k).length;
+---
+
+<Base baslik="Yazılar" aciklama="Atölye'de yayınlanan tüm yazılar: yapay zekâ, quant, şirket değerleme ve teknoloji.">
+  <div class="wrap">
+    <header class="sayfa-bas">
+      <h1>Yazılar</h1>
+      <p class="giris">Tüm yazılar, yeniden eskiye. Tek bir konuya bakmak için aşağıdan seç.</p>
+    </header>
+
+    <nav class="suzgec" aria-label="Konuya göre süz">
+      <ul>
+        <li>
+          <a href={yol('/yazilar/')} aria-current="page">
+            Tümü <span class="sayi">{yazilar.length}</span>
+          </a>
+        </li>
+        {
+          kategoriler.map(([anahtar, ad]) => (
+            <li>
+              <a href={yol(`/konu/${anahtar}/`)}>
+                {ad} <span class="sayi">{sayi(anahtar)}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    {yazilar.length === 0 && <p class="bos">Henüz yayınlanmış yazı yok.</p>}
+
+    {
+      [...yillar.entries()].map(([yil, liste]) => (
+        <section class="yil-grubu" aria-labelledby={`yil-${yil}`}>
+          <h2 id={`yil-${yil}`}>
+            {yil}
+            <span class="etiket">{liste.length} yazı</span>
+          </h2>
+          <YaziListesi yazilar={liste} seviye={3} />
+        </section>
+      ))
+    }
+  </div>
+</Base>
