@@ -10,6 +10,7 @@ taslak: false
 
 import BarChart from '../../components/BarChart.astro';
 import NotKutusu from '../../components/NotKutusu.astro';
+import MaliyetBasabasAraci from '../../components/araclar/MaliyetBasabasAraci.astro';
 
 [Önceki yazıda](../strateji-testinde-kendini-kandirmamak/) strateji fikirlerini veriye bakmadan önce nasıl ön kayda aldığımı ve `edgelab` içinde çoklu deneme düzeltmesini nasıl kurduğumu anlatmıştım. Bu yazıda o eleğin ürettiği gerçek araştırma sonucunu paylaşıyorum: dört araştırma fazında sınadığım **21 ayrı hipotez ailesinden hiçbiri** tek başına temiz geçiş (PASS) alamadı.
 
@@ -63,6 +64,8 @@ Borsa kenarında en öğretici bulgu **maliyet duvarı** oldu. Örneğin kesitse
 Bu noktada elimizdeki dört yakın aday (`vol_carry XS`, `funding_zscore XS`, `Q6` Çarşamba–Cumartesi etkisi ve `Q14` fonlama momentumu) için matematiksel bir yol kaldı: düşük korelasyonlu ($\rho \approx 0{,}1\text{–}0{,}3$) dört zayıf sinyali tek portföyde birleştirmek. Çeşitlendirme çarpanı kabaca $1{,}7\times$ katkı verse de, her bir bacağın ortalama net Sharpe'ını $0{,}5$ civarına çekebilmek için işlem maliyetini 11 baz puandan 4 baz puanlık yapıcı emir seviyesine indirmek şart.
 
 Bunu spekülasyonla değil ölçümle karara bağlamak için [ThatsMyQuant](../../projeler/thatsmyquant/) yürütme motorunda `maker_fill_test_dow` deneyini kurdum: hedef, 14 günlük kâğıt/hibrit gözlemde yapıcı emir dolum oranının yüzde 75 eşiğinin üstünde kalıp kalmadığını ölçmek. Yüzde 75'in altında kalınırsa bu dört adaylı birleşik yol da perakende ölçekte kapanmış olacak.
+
+<MaliyetBasabasAraci />
 
 <NotKutusu tur="varsayim" baslik="Ücretsiz veri sınırı ve kalan tek ayrışan mekanizma">
   Ücretsiz açık pozisyon ve likidasyon verileri 30–200 günlük geçmişle sınırlı olduğu için birçok mikro yapı hipotezi istatistiksel olarak sınanamıyor. Buna karşılık 17 yıllık ücretsiz Bitcoin işlem ücreti geçmişinde sınanan <strong>Fee-Panic</strong> hipotezi, perakende panik tükenmesini ölçtüğü ve 11 yılda yalnızca $n = 38$ kez tetiklendiği için aşırı uyuma düşmeden ayrı bir mekanizma sınıfında duruyor.

@@ -1,0 +1,58 @@
+---
+import Base from '../layouts/Base.astro';
+import DeflatedSharpeAraci from '../components/araclar/DeflatedSharpeAraci.astro';
+import DcfDuyarlilikAraci from '../components/araclar/DcfDuyarlilikAraci.astro';
+import MaliyetBasabasAraci from '../components/araclar/MaliyetBasabasAraci.astro';
+import { YASAL_UYARI } from '../site';
+import { yol } from '../lib/icerik';
+---
+
+<Base
+  baslik="Araçlar"
+  aciklama="Quant doğrulama, işlem maliyeti başabaşı ve şirket değerleme için tarayıcıda çalışan etkileşimli hesaplayıcılar."
+>
+  <div class="wrap">
+    <header class="sayfa-bas">
+      <span class="kategori-hap">Araçlar</span>
+      <h1>Etkileşimli araştırma hesaplayıcıları</h1>
+      <p class="giris">
+        Yazılardaki formülleri ve varsayımları kendi parametrelerinle doğrudan tarayıcıda sınamak için üç küçük araç.
+      </p>
+    </header>
+
+    <nav class="suzgec" aria-label="Araçlara atla">
+      <ul>
+        <li><a href="#dsr-araci">Deflated Sharpe (DSR)</a></li>
+        <li><a href="#maliyet-araci">Maker–Taker Başabaş</a></li>
+        <li><a href="#dcf-araci">DCF Duyarlılık Matrisi</a></li>
+      </ul>
+    </nav>
+
+    <div class="arac-liste">
+      <div id="dsr-araci">
+        <DeflatedSharpeAraci />
+        <p class="arac-ilgili">
+          Yöntem ve formül ayrıntısı: <a class="ciz" href={yol('/yazilar/strateji-testinde-kendini-kandirmamak/')}>Strateji testinde kendini kandırmamak</a>.
+        </p>
+      </div>
+
+      <div id="maliyet-araci">
+        <MaliyetBasabasAraci />
+        <p class="arac-ilgili">
+          Gerçek deney sonuçları: <a class="ciz" href={yol('/yazilar/yirmi-bir-hipotez-sifir-gecis/')}>Yirmi bir hipotez ailesi, sıfır temiz geçiş</a>.
+        </p>
+      </div>
+
+      <div id="dcf-araci">
+        <DcfDuyarlilikAraci />
+        <p class="arac-ilgili">
+          Değerleme notları: <a class="ciz" href={yol('/yazilar/enflasyon-ortaminda-bist-degerleme-notlari/')}>Yüksek faiz ve enflasyon ortamında BIST şirket değerleme notları</a>.
+        </p>
+      </div>
+    </div>
+
+    <p class="uyari" role="note">
+      <strong>Not.</strong> {YASAL_UYARI}
+    </p>
+  </div>
+</Base>

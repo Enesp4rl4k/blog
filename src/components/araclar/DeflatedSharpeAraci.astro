@@ -1,0 +1,182 @@
+---
+interface Props {
+  baslik?: string;
+}
+
+const { baslik = 'Etkileşimli Deflated Sharpe (DSR) hesaplayıcısı' } = Astro.props;
+---
+
+<section class="arac-kart" data-arac="dsr" aria-label={baslik}>
+  <div class="arac-baslik-satir">
+    <div>
+      <span class="etiket">Nicel doğrulama aracı</span>
+      <h3>{baslik}</h3>
+    </div>
+    <span class="arac-rozet" data-dsr-rozet data-durum="zayif">Hesaplanıyor</span>
+  </div>
+
+  <div class="arac-izgara">
+    <div class="arac-kontroller">
+      <label class="arac-kontrol">
+        <span class="arac-kontrol-ust">
+          <span>Denenen varyant sayısı (<i>N</i>)</span>
+          <strong data-out="n">100</strong>
+        </span>
+        <input type="range" data-in="n" min="1" max="1000" step="1" value="100" />
+      </label>
+
+      <label class="arac-kontrol">
+        <span class="arac-kontrol-ust">
+          <span>Gözlem uzunluğu (<i>T</i> gün)</span>
+          <strong data-out="t">1000</strong>
+        </span>
+        <input type="range" data-in="t" min="100" max="3000" step="50" value="1000" />
+      </label>
+
+      <label class="arac-kontrol">
+        <span class="arac-kontrol-ust">
+          <span>Yıllık gözlenen Sharpe (SR)</span>
+          <strong data-out="sr">1,50</strong>
+        </span>
+        <input type="range" data-in="sr" min="0" max="4" step="0.05" value="1.5" />
+      </label>
+
+      <div class="arac-iki-sutun">
+        <label class="arac-kontrol">
+          <span class="arac-kontrol-ust">
+            <span>Çarpıklık (<i>γ</i><sub>3</sub>)</span>
+            <strong data-out="skew">-0,30</strong>
+          </span>
+          <input type="range" data-in="skew" min="-2" max="1" step="0.05" value="-0.3" />
+        </label>
+
+        <label class="arac-kontrol">
+          <span class="arac-kontrol-ust">
+            <span>Basıklık (<i>γ</i><sub>4</sub>)</span>
+            <strong data-out="kurt">4,0</strong>
+          </span>
+          <input type="range" data-in="kurt" min="3" max="10" step="0.2" value="4" />
+        </label>
+      </div>
+    </div>
+
+    <div class="arac-ciktilar">
+      <div class="arac-ozet-izgara">
+        <div class="arac-metrik">
+          <span>Deflated Sharpe (DSR)</span>
+          <strong data-dsr-deger>%65,2</strong>
+        </div>
+        <div class="arac-metrik">
+          <span>Şans eşiği (SR<sub>0</sub>, yıllık)</span>
+          <strong data-dsr-esik>1,27</strong>
+        </div>
+      </div>
+
+      <div class="arac-cubuk-grup">
+        <div class="arac-cubuk-etiket">
+          <span>Güven düzeyi</span>
+          <span data-dsr-durum-metin>Şansla açıklanabilir (%95 altı)</span>
+        </div>
+        <div class="arac-cubuk-iz">
+          <div class="arac-cubuk-dolgu" data-dsr-cubuk style="width: 65%"></div>
+          <div class="arac-cubuk-esik" style="left: 95%" title="%95 eşiği"></div>
+        </div>
+      </div>
+
+      <p class="arac-aciklama" data-dsr-yorum></p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { hesaplaDsr } from '../../lib/araclar';
+
+  function dsrKur() {
+    const f1 = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const f2 = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    document.querySelectorAll<HTMLElement>('[data-arac="dsr"]').forEach((kap) => {
+      if (kap.dataset.bagli) return;
+      kap.dataset.bagli = '1';
+
+      const inN = kap.querySelector<HTMLInputElement>('[data-in="n"]');
+      const inT = kap.querySelector<HTMLInputElement>('[data-in="t"]');
+      const inSr = kap.querySelector<HTMLInputElement>('[data-in="sr"]');
+      const inSkew = kap.querySelector<HTMLInputElement>('[data-in="skew"]');
+      const inKurt = kap.querySelector<HTMLInputElement>('[data-in="kurt"]');
+
+      const outN = kap.querySelector('[data-out="n"]');
+      const outT = kap.querySelector('[data-out="t"]');
+      const outSr = kap.querySelector('[data-out="sr"]');
+      const outSkew = kap.querySelector('[data-out="skew"]');
+      const outKurt = kap.querySelector('[data-out="kurt"]');
+
+      const outDsr = kap.querySelector('[data-dsr-deger]');
+      const outEsik = kap.querySelector('[data-dsr-esik]');
+      const rozet = kap.querySelector<HTMLElement>('[data-dsr-rozet]');
+      const durumMetin = kap.querySelector('[data-dsr-durum-metin]');
+      const cubuk = kap.querySelector<HTMLElement>('[data-dsr-cubuk]');
+      const yorum = kap.querySelector('[data-dsr-yorum]');
+
+      if (!inN || !inT || !inSr || !inSkew || !inKurt) return;
+
+      const guncelle = () => {
+        const n = Number(inN.value);
+        const t = Number(inT.value);
+        const sr = Number(inSr.value);
+        const skew = Number(inSkew.value);
+        const kurt = Number(inKurt.value);
+
+        if (outN) outN.textContent = String(n);
+        if (outT) outT.textContent = String(t);
+        if (outSr) outSr.textContent = f2.format(sr);
+        if (outSkew) outSkew.textContent = f2.format(skew);
+        if (outKurt) outKurt.textContent = f1.format(kurt);
+
+        const s = hesaplaDsr({
+          denemeSayisi: n,
+          gozlemSayisi: t,
+          yillikSharpe: sr,
+          carpiklik: skew,
+          basiklik: kurt,
+        });
+
+        if (outDsr) outDsr.textContent = `%${f1.format(s.dsrYuzde)}`;
+        if (outEsik) outEsik.textContent = f2.format(s.yillikEsik);
+        if (cubuk) {
+          cubuk.style.width = `${Math.max(2, Math.min(100, s.dsrYuzde)).toFixed(1)}%`;
+          cubuk.dataset.durum = s.durum;
+        }
+        if (rozet) {
+          rozet.dataset.durum = s.durum;
+          rozet.textContent =
+            s.durum === 'guclu' ? 'Güçlü kanıt' : s.durum === 'sinirda' ? 'Sınırda' : 'Elenebilir';
+        }
+        if (durumMetin) {
+          durumMetin.textContent =
+            s.durum === 'guclu'
+              ? '%95 eşiğinin üstünde'
+              : s.durum === 'sinirda'
+                ? '%80–95 belirsizlik bölgesi'
+                : 'Seçim yanlılığı riski yüksek';
+        }
+        if (yorum) {
+          yorum.textContent =
+            n === 1
+              ? `Tek denemede seçim yanlılığı yok; eşik 0 kabul edilir.`
+              : `${n} deneme ve ${t} günlük örneklemde yalnızca şans eseri beklenen yıllık Sharpe eşiği ${f2.format(s.yillikEsik)}. Gözlenen ${f2.format(sr)} Sharpe için DSR %${f1.format(s.dsrYuzde)} düzeyinde.`;
+        }
+      };
+
+      [inN, inT, inSr, inSkew, inKurt].forEach((el) => el.addEventListener('input', guncelle));
+      guncelle();
+    });
+  }
+
+  const w = window as Window & { __atolyeDsrScript?: boolean };
+  if (!w.__atolyeDsrScript) {
+    w.__atolyeDsrScript = true;
+    document.addEventListener('astro:page-load', dsrKur);
+  }
+  dsrKur();
+</script>

@@ -1,0 +1,190 @@
+---
+interface Props {
+  baslik?: string;
+}
+
+const { baslik = 'İndirgenmiş nakit akışı (DCF) ve WACC–g duyarlılık matrisi' } = Astro.props;
+---
+
+<section class="arac-kart" data-arac="dcf" aria-label={baslik}>
+  <div class="arac-baslik-satir">
+    <div>
+      <span class="etiket">Şirket değerleme aracı</span>
+      <h3>{baslik}</h3>
+    </div>
+    <span class="arac-rozet" data-durum="guclu">Canlı matris</span>
+  </div>
+
+  <div class="arac-izgara">
+    <div class="arac-kontroller">
+      <label class="arac-kontrol">
+        <span class="arac-kontrol-ust">
+          <span>İlk yıl serbest nakit akışı (SNA₁)</span>
+          <strong data-out="sna">100 mn TL</strong>
+        </span>
+        <input type="range" data-in="sna" min="10" max="2000" step="10" value="100" />
+      </label>
+
+      <label class="arac-kontrol">
+        <span class="arac-kontrol-ust">
+          <span>Açık dönem büyümesi</span>
+          <strong data-out="buyume">%12</strong>
+        </span>
+        <input type="range" data-in="buyume" min="0" max="40" step="1" value="12" />
+      </label>
+
+      <div class="arac-iki-sutun">
+        <label class="arac-kontrol">
+          <span class="arac-kontrol-ust">
+            <span>İskonto oranı (WACC <i>r</i>)</span>
+            <strong data-out="r">%24</strong>
+          </span>
+          <input type="range" data-in="r" min="8" max="45" step="0.5" value="24" />
+        </label>
+
+        <label class="arac-kontrol">
+          <span class="arac-kontrol-ust">
+            <span>Uç büyüme (<i>g</i>)</span>
+            <strong data-out="g">%10</strong>
+          </span>
+          <input type="range" data-in="g" min="2" max="25" step="0.5" value="10" />
+        </label>
+      </div>
+
+      <label class="arac-kontrol">
+        <span class="arac-kontrol-ust">
+          <span>Açık tahmin süresi (<i>T</i> yıl)</span>
+          <strong data-out="yil">5 yıl</strong>
+        </span>
+        <input type="range" data-in="yil" min="3" max="10" step="1" value="5" />
+      </label>
+    </div>
+
+    <div class="arac-ciktilar">
+      <div class="arac-ozet-izgara">
+        <div class="arac-metrik">
+          <span>Toplam firma değeri (<i>V</i><sub>0</sub>)</span>
+          <strong data-dcf-toplam>—</strong>
+        </div>
+        <div class="arac-metrik">
+          <span>Uç değer payı</span>
+          <strong data-dcf-uc-pay>—</strong>
+        </div>
+      </div>
+
+      <div class="duyarlilik-kap">
+        <table class="duyarlilik-tablo" aria-label="WACC ve uç büyüme duyarlılık tablosu">
+          <thead data-dcf-head></thead>
+          <tbody data-dcf-body></tbody>
+        </table>
+      </div>
+
+      <p class="arac-aciklama" data-dcf-not></p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { hesaplaDcf } from '../../lib/araclar';
+
+  function dcfKur() {
+    const f0 = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
+    const f1 = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+    document.querySelectorAll<HTMLElement>('[data-arac="dcf"]').forEach((kap) => {
+      if (kap.dataset.bagli) return;
+      kap.dataset.bagli = '1';
+
+      const inSna = kap.querySelector<HTMLInputElement>('[data-in="sna"]');
+      const inBuyume = kap.querySelector<HTMLInputElement>('[data-in="buyume"]');
+      const inR = kap.querySelector<HTMLInputElement>('[data-in="r"]');
+      const inG = kap.querySelector<HTMLInputElement>('[data-in="g"]');
+      const inYil = kap.querySelector<HTMLInputElement>('[data-in="yil"]');
+
+      const outSna = kap.querySelector('[data-out="sna"]');
+      const outBuyume = kap.querySelector('[data-out="buyume"]');
+      const outR = kap.querySelector('[data-out="r"]');
+      const outG = kap.querySelector('[data-out="g"]');
+      const outYil = kap.querySelector('[data-out="yil"]');
+
+      const outToplam = kap.querySelector('[data-dcf-toplam]');
+      const outUcPay = kap.querySelector('[data-dcf-uc-pay]');
+      const thead = kap.querySelector('[data-dcf-head]');
+      const tbody = kap.querySelector('[data-dcf-body]');
+      const not = kap.querySelector('[data-dcf-not]');
+
+      if (!inSna || !inBuyume || !inR || !inG || !inYil || !thead || !tbody) return;
+
+      const guncelle = () => {
+        const sna = Number(inSna.value);
+        const buyume = Number(inBuyume.value);
+        const r = Number(inR.value);
+        let g = Number(inG.value);
+        if (g >= r - 1) {
+          g = Math.max(2, r - 1);
+          inG.value = String(g);
+        }
+        const yil = Number(inYil.value);
+
+        if (outSna) outSna.textContent = `${f0.format(sna)} mn TL`;
+        if (outBuyume) outBuyume.textContent = `%${f0.format(buyume)}`;
+        if (outR) outR.textContent = `%${f1.format(r)}`;
+        if (outG) outG.textContent = `%${f1.format(g)}`;
+        if (outYil) outYil.textContent = `${yil} yıl`;
+
+        const s = hesaplaDcf({
+          ilkSna: sna,
+          buyumeYuzde: buyume,
+          iskontoYuzde: r,
+          ucBuyumeYuzde: g,
+          yilSayisi: yil,
+        });
+
+        if (outToplam) outToplam.textContent = `${f0.format(s.toplamDeger)} mn TL`;
+        if (outUcPay) outUcPay.textContent = `%${f1.format(s.ucPayiYuzde)}`;
+
+        const headRow = document.createElement('tr');
+        const corner = document.createElement('th');
+        corner.textContent = 'r \\ g';
+        headRow.appendChild(corner);
+        s.gEksen.forEach((gv) => {
+          const th = document.createElement('th');
+          th.textContent = `%${f1.format(gv)}`;
+          headRow.appendChild(th);
+        });
+        thead.replaceChildren(headRow);
+
+        const rows = s.matris.map((satir, ri) => {
+          const tr = document.createElement('tr');
+          const th = document.createElement('th');
+          th.scope = 'row';
+          th.textContent = `%${f1.format(s.rEksen[ri])}`;
+          tr.appendChild(th);
+
+          satir.forEach((hucre) => {
+            const td = document.createElement('td');
+            if (hucre.merkez) td.className = 'duyarlilik-merkez';
+            td.textContent = hucre.deger !== null ? f0.format(hucre.deger) : '—';
+            tr.appendChild(td);
+          });
+          return tr;
+        });
+        tbody.replaceChildren(...rows);
+
+        if (not) {
+          not.textContent = `Açık ${yil} yıllık dönem bugünkü değeri ${f0.format(s.acikDonemPv)} mn TL, uç değer bugünkü değeri ${f0.format(s.ucDegerPv)} mn TL (%${f1.format(s.ucPayiYuzde)}). Nominal nakit akışı nominal WACC ile iskonto edilmelidir.`;
+        }
+      };
+
+      [inSna, inBuyume, inR, inG, inYil].forEach((el) => el.addEventListener('input', guncelle));
+      guncelle();
+    });
+  }
+
+  const w = window as Window & { __atolyeDcfScript?: boolean };
+  if (!w.__atolyeDcfScript) {
+    w.__atolyeDcfScript = true;
+    document.addEventListener('astro:page-load', dcfKur);
+  }
+  dcfKur();
+</script>

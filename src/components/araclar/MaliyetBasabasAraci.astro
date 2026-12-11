@@ -1,0 +1,193 @@
+---
+interface Props {
+  baslik?: string;
+}
+
+const { baslik = 'İşlem maliyeti ve Maker–Taker başabaş hesaplayıcısı' } = Astro.props;
+---
+
+<section class="arac-kart" data-arac="maliyet" aria-label={baslik}>
+  <div class="arac-baslik-satir">
+    <div>
+      <span class="etiket">Uygulama maliyeti aracı</span>
+      <h3>{baslik}</h3>
+    </div>
+    <span class="arac-rozet" data-mal-rozet data-durum="sinirda">Hesaplanıyor</span>
+  </div>
+
+  <div class="arac-izgara">
+    <div class="arac-kontroller">
+      <div class="arac-iki-sutun">
+        <label class="arac-kontrol">
+          <span class="arac-kontrol-ust">
+            <span>Brüt yıllık Sharpe</span>
+            <strong data-out="brut">1,10</strong>
+          </span>
+          <input type="range" data-in="brut" min="0.2" max="3" step="0.05" value="1.1" />
+        </label>
+
+        <label class="arac-kontrol">
+          <span class="arac-kontrol-ust">
+            <span>Yıllık oynaklık (<i>σ</i>)</span>
+            <strong data-out="vol">%25</strong>
+          </span>
+          <input type="range" data-in="vol" min="5" max="80" step="1" value="25" />
+        </label>
+      </div>
+
+      <label class="arac-kontrol">
+        <span class="arac-kontrol-ust">
+          <span>Yıllık tam döngü sayısı</span>
+          <strong data-out="dongu">150</strong>
+        </span>
+        <input type="range" data-in="dongu" min="10" max="500" step="10" value="150" />
+      </label>
+
+      <div class="arac-iki-sutun">
+        <label class="arac-kontrol">
+          <span class="arac-kontrol-ust">
+            <span>Alıcı (Taker) maliyeti</span>
+            <strong data-out="taker">11 bp</strong>
+          </span>
+          <input type="range" data-in="taker" min="2" max="40" step="0.5" value="11" />
+        </label>
+
+        <label class="arac-kontrol">
+          <span class="arac-kontrol-ust">
+            <span>Yapıcı (Maker) maliyeti</span>
+            <strong data-out="maker">4 bp</strong>
+          </span>
+          <input type="range" data-in="maker" min="0" max="15" step="0.5" value="4" />
+        </label>
+      </div>
+
+      <label class="arac-kontrol">
+        <span class="arac-kontrol-ust">
+          <span>Yapıcı emir dolum oranı</span>
+          <strong data-out="oran">%75</strong>
+        </span>
+        <input type="range" data-in="oran" min="0" max="100" step="5" value="75" />
+      </label>
+    </div>
+
+    <div class="arac-ciktilar">
+      <div class="arac-ozet-izgara">
+        <div class="arac-metrik">
+          <span>Net yıllık Sharpe</span>
+          <strong data-mal-net>—</strong>
+        </div>
+        <div class="arac-metrik">
+          <span>Başabaş için min. maker</span>
+          <strong data-mal-min>—</strong>
+        </div>
+        <div class="arac-metrik">
+          <span>Efektif maliyet / döngü</span>
+          <strong data-mal-bp>—</strong>
+        </div>
+        <div class="arac-metrik">
+          <span>Yıllık maliyet sürtünmesi</span>
+          <strong data-mal-surtunme>—</strong>
+        </div>
+      </div>
+
+      <p class="arac-aciklama" data-mal-yorum></p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { hesaplaMaliyet } from '../../lib/araclar';
+
+  function maliyetKur() {
+    const f1 = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const f2 = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    document.querySelectorAll<HTMLElement>('[data-arac="maliyet"]').forEach((kap) => {
+      if (kap.dataset.bagli) return;
+      kap.dataset.bagli = '1';
+
+      const inBrut = kap.querySelector<HTMLInputElement>('[data-in="brut"]');
+      const inVol = kap.querySelector<HTMLInputElement>('[data-in="vol"]');
+      const inDongu = kap.querySelector<HTMLInputElement>('[data-in="dongu"]');
+      const inTaker = kap.querySelector<HTMLInputElement>('[data-in="taker"]');
+      const inMaker = kap.querySelector<HTMLInputElement>('[data-in="maker"]');
+      const inOran = kap.querySelector<HTMLInputElement>('[data-in="oran"]');
+
+      const outBrut = kap.querySelector('[data-out="brut"]');
+      const outVol = kap.querySelector('[data-out="vol"]');
+      const outDongu = kap.querySelector('[data-out="dongu"]');
+      const outTaker = kap.querySelector('[data-out="taker"]');
+      const outMaker = kap.querySelector('[data-out="maker"]');
+      const outOran = kap.querySelector('[data-out="oran"]');
+
+      const outNet = kap.querySelector('[data-mal-net]');
+      const outMin = kap.querySelector('[data-mal-min]');
+      const outBp = kap.querySelector('[data-mal-bp]');
+      const outSurt = kap.querySelector('[data-mal-surtunme]');
+      const rozet = kap.querySelector<HTMLElement>('[data-mal-rozet]');
+      const yorum = kap.querySelector('[data-mal-yorum]');
+
+      if (!inBrut || !inVol || !inDongu || !inTaker || !inMaker || !inOran) return;
+
+      const guncelle = () => {
+        const brut = Number(inBrut.value);
+        const vol = Number(inVol.value);
+        const dongu = Number(inDongu.value);
+        const taker = Number(inTaker.value);
+        let maker = Number(inMaker.value);
+        if (maker > taker) {
+          maker = taker;
+          inMaker.value = String(maker);
+        }
+        const oran = Number(inOran.value);
+
+        if (outBrut) outBrut.textContent = f2.format(brut);
+        if (outVol) outVol.textContent = `%${vol}`;
+        if (outDongu) outDongu.textContent = String(dongu);
+        if (outTaker) outTaker.textContent = `${f1.format(taker)} bp`;
+        if (outMaker) outMaker.textContent = `${f1.format(maker)} bp`;
+        if (outOran) outOran.textContent = `%${oran}`;
+
+        const s = hesaplaMaliyet({
+          brutSharpe: brut,
+          yillikVolYuzde: vol,
+          yillikDongu: dongu,
+          takerBp: taker,
+          makerBp: maker,
+          makerOraniYuzde: oran,
+        });
+
+        if (outNet) outNet.textContent = f2.format(s.netSharpe);
+        if (outBp) outBp.textContent = `${f1.format(s.efektifBp)} bp`;
+        if (outSurt) outSurt.textContent = `%${f1.format(s.yillikSurtunmeYuzde)}`;
+        if (outMin) {
+          outMin.textContent =
+            s.gerekenMakerYuzde === null ? 'Kurtarmıyor' : `%${f1.format(s.gerekenMakerYuzde)}`;
+        }
+
+        const durum = s.netSharpe >= 0.5 ? 'guclu' : s.netSharpe > 0 ? 'sinirda' : 'zayif';
+        if (rozet) {
+          rozet.dataset.durum = durum;
+          rozet.textContent =
+            durum === 'guclu' ? 'Net pozitif (≥0,5)' : durum === 'sinirda' ? 'Başabaş üstü' : 'Maliyet yiyor';
+        }
+        if (yorum) {
+          yorum.textContent =
+            s.gerekenMakerYuzde === null
+              ? `Bu döngü sıklığında (%100 yapıcı emirde bile) maliyet brüt avantajı tüketiyor.`
+              : `Mevcut ayarda maliyet yıllık Sharpe'tan ${f2.format(s.maliyetSharpeKaybi)} puan götürüyor; başabaş için en az %${f1.format(s.gerekenMakerYuzde)} maker dolumu gerekiyor.`;
+        }
+      };
+
+      [inBrut, inVol, inDongu, inTaker, inMaker, inOran].forEach((el) => el.addEventListener('input', guncelle));
+      guncelle();
+    });
+  }
+
+  const w = window as Window & { __atolyeMaliyetScript?: boolean };
+  if (!w.__atolyeMaliyetScript) {
+    w.__atolyeMaliyetScript = true;
+    document.addEventListener('astro:page-load', maliyetKur);
+  }
+  maliyetKur();
+</script>

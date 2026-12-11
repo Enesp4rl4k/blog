@@ -12,6 +12,7 @@ export const SITE = {
 export const MENU = [
   { ad: 'Yazılar', yol: '/yazilar/' },
   { ad: 'Projeler', yol: '/projeler/' },
+  { ad: 'Araçlar', yol: '/araclar/' },
   { ad: 'Etiketler', yol: '/etiket/' },
   { ad: 'Hakkında', yol: '/hakkinda/' },
 ] as const;
