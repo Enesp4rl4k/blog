@@ -1,0 +1,76 @@
+---
+baslik: "Yüksek faiz ve enflasyon ortamında BIST şirket değerleme notları"
+ozet: "Yüksek enflasyon ve TMS 29 sonrasında indirgenmiş nakit akışı modellerinde nominal–reel karışımı, işletme sermayesi erimesi ve uç değer hassasiyeti sonuçları kolayca çarpıtıyor. Temel tutarlılık kontrollerim."
+tarih: 2026-12-11
+kategori: degerleme
+etiketler: ["değerleme", "dcf", "enflasyon", "tms 29", "bist"]
+taslak: false
+---
+
+import BarChart from '../../components/BarChart.astro';
+import NotKutusu from '../../components/NotKutusu.astro';
+import DcfDuyarlilikAraci from '../../components/araclar/DcfDuyarlilikAraci.astro';
+
+export const ucDegerPayi = (r, g = 0.10, b = 0.12, yil = 5) => {
+  let acik = 0;
+  let son = 100;
+  for (let t = 1; t <= yil; t++) {
+    const fcf = 100 * Math.pow(1 + b, t - 1);
+    son = fcf;
+    acik += fcf / Math.pow(1 + r, t);
+  }
+  const uc = ((son * (1 + g)) / (r - g)) / Math.pow(1 + r, yil);
+  return Math.round((uc / (acik + uc)) * 1000) / 10;
+};
+
+Düşük enflasyonlu bir piyasada 5 yıllık indirgenmiş nakit akışı (DCF) modeli kurarken küçük varsayım hataları sonucu yüzde 10–15 saptırır. Türkiye gibi hem politika faizinin hem beklenen enflasyonun yüksek seyrettiği ve şirketlerin TMS 29 enflasyon muhasebesi uyguladığı bir ortamda ise aynı hatalar şirket değerini iki katına çıkarabilir ya da yarıya indirebilir.
+
+Bir BIST şirketini incelerken modelin sonucu tek bir sayı gibi sunmadan önce kontrol ettiğim üç tutarlılık kuralını aşağıda özetledim.
+
+## 1. Nominal ve reel tutarlılık (Fisher kuralı)
+
+Değerleme modellerinde en sık yapılan ve sonucu en sert bozan hata, **reel nakit akışını nominal iskonto oranıyla** (veya tersine nominal nakit akışını reel oranla) iskonto etmektir. İki tutarlı kurulum arasındaki ilişki Fisher denklemiyle sabitlenir:
+
+$$1 + r_{\text{nominal}} = (1 + r_{\text{reel}})(1 + \pi)$$
+
+Örneğin yıllık beklenen enflasyon $\pi = \%20$ ve reel iskonto oranı $r_{\text{reel}} = \%8$ ise nominal iskonto oranı basit toplamayla $\%28$ değil, $1{,}08 \times 1{,}20 - 1 = \%29{,}6$ olur. Modelin pay kısmında TL cinsinden nominal satış ve maliyet büyütülüyorsa, paydada da aynı enflasyon beklentisini içeren nominal ağırlıklı sermaye maliyeti (WACC) ve nominal uç büyüme oranı ($g_{\text{nominal}}$) yer almak zorundadır.
+
+## 2. TMS 29 sonrası parasal kazanç ve işletme sermayesi tuzağı
+
+TMS 29 enflasyon düzeltmesi gelir tablosundaki tarihi maliyet yanılsamasını temizlerken nakit akışı tarafında iki ayrı ayrıştırma gerektirir:
+
+- **Parasal pozisyon kazancı / kaybı nakit değildir:** Net parasal borçlu bir şirketin gelir tablosunda gördüğü parasal kazanç veya net nakitli şirketin yazdığı parasal kayıp muhasebe düzeltmesidir; serbest nakit akışı ($\mathrm{SNA}$) hesabında doğrudan kasaya giren nakit gibi sayılmamalıdır.
+- **İşletme sermayesi enflasyon vergisi:** Enflasyon ortamında şirket reel olarak hiç büyümeden yalnızca aynı stok ve ticari alacak hacmini koruyabilmek için her yıl ek TL bağlamak zorundadır. İşletme sermayesi artışı düşülmeden bırakılan FAVÖK projeksiyonları serbest nakit akışını sistematik olarak şişirir.
+
+## 3. İskonto oranı ve uç değer ağırlığı
+
+Yüksek nominal WACC ortamında yakın yıllardaki nakit akışları ağır biçimde iskonto edilirken, uzun vadede enflasyonun düşeceği varsayımıyla uç yılda daha düşük bir iskonto oranına geçmek cazip görünür. Ancak uç değerin ($\mathrm{UD}_T$) formülü $r - g$ farkına aşırı duyarlıdır:
+
+$$\mathrm{UD}_T = \frac{\mathrm{SNA}_T (1 + g)}{r - g}, \qquad r > g$$
+
+Aşağıdaki örnek grafik, ilk yıl serbest nakit akışı 100 birim, 5 yıllık açık dönem büyümesi $\%12$ ve uç büyümesi $\%10$ sabit tutulduğunda WACC ($r$) değiştikçe toplam değer içinde uç değerin payının nasıl oynadığını gösteriyor (sayılar tamamen formülden üretilmiş gösterim amaçlı örneklerdir):
+
+<BarChart
+  baslik="Örnek DCF modelinde iskonto oranına göre uç değer payı (g = %10)"
+  veriler={[
+    { etiket: 'WACC %18', deger: ucDegerPayi(0.18), vurgu: true },
+    { etiket: 'WACC %22', deger: ucDegerPayi(0.22) },
+    { etiket: 'WACC %26', deger: ucDegerPayi(0.26) },
+    { etiket: 'WACC %30', deger: ucDegerPayi(0.30) },
+    { etiket: 'WACC %35', deger: ucDegerPayi(0.35) },
+  ]}
+  birim="%"
+  kaynak="Yukarıdaki kapalı formülden hesaplanan örnek duyarlılık; gerçek bir şirket değerlemesi değildir."
+/>
+
+WACC $\%35$ iken toplam değerin neredeyse yarısı ilk 5 yıldan gelirken, WACC $\%18$'e indiğinde değerin yüzde 70'ten fazlası 5. yıl sonrasındaki tek bir $r - g$ oranına yüklenir. Bu yüzden BIST değerlemelerinde tek bir hedef fiyat yerine en azından `r × g` duyarlılık matrisiyle çalışmayı tercih ediyorum.
+
+## Etkileşimli duyarlılık matrisi
+
+Varsayımların sonucu ne kadar oynattığını kendin görmek için aşağıdaki araçta ilk yıl nakit akışını, açık dönem büyümesini, WACC ($r$) ve uç büyüme ($g$) oranlarını kaydırabilirsin:
+
+<DcfDuyarlilikAraci />
+
+<NotKutusu tur="uyari" baslik="Yöntem notu">
+  Burada anlatılan formüller ve duyarlılık matrisi yalnızca şirket değerleme metodolojisi ve model tutarlılığı üzerinedir; hiçbir hisse için hedef fiyat veya yatırım tavsiyesi içermez.
+</NotKutusu>

@@ -1,0 +1,53 @@
+---
+baslik: "Küçük yerel modelleri zapt etmek: durum makinesi, GBNF gramer ve Z3 doğrulaması"
+ozet: "Küçük yerel dil modelleri serbest bırakıldığında kolayca dağılıyor. SENTINEL çekirdeğinde modeli nasıl sonlu durum makinesi, GBNF gramer ve deterministik doğrulama araçlarıyla çevrelediğimi anlatıyorum."
+tarih: 2026-12-11
+kategori: yapay-zeka
+etiketler: ["yapay zekâ", "yerel llm", "durum makinesi", "z3", "doğrulama"]
+proje: mini-softengineer
+taslak: false
+---
+
+import NotKutusu from '../../components/NotKutusu.astro';
+
+Büyük bulut modelleriyle kod yazma ajanları kurmak görece kolay; model çoğu zaman uzun bir bağlam içinde kendi rotasını toparlayabiliyor. Ancak aynı işi internet bağlantısı olmadan, sıradan bir bilgisayarda çalışan küçük yerel modellerle (SLM, GGUF biçiminde) yapmak istediğinizde tablo tamamen değişiyor: serbest bırakılan küçük bir model birkaç adımda biçimi bozuyor, hayali dosya yolları uyduruyor veya doğrulamadan atlıyor.
+
+[SENTINEL](../../projeler/mini-softengineer/) çekirdeğini bu gözlemden yola çıkarak tasarladım. Temel fikrim şu: küçük modele güvenip serbest araç döngüsü vermek yerine, **modelin ne zaman ne üreteceğini model dışı mekanizmalarla sınırlamak** ve emin olunmayan durumda çıktı üretmek yerine akışı durdurmak.
+
+## 1. Sonlu durum makinesi: `core/fsm.py`
+
+Ajan döngüsü açık uçlu bir sohbet değil, sekiz durumlu katı bir durum makinesi (`core/fsm.py`) olarak çalışıyor:
+
+```text
+INTAKE → DIAGNOSE → PLAN → HYPOTHESIZE → CRITIQUE → EXECUTE → VERIFY → DELIVER
+   │                                                               │
+   └─── (basit iş) ──→ FAST_TRACK                  (hata) ────────┘ (en fazla limit kadar DIAGNOSE)
+                                                                   └── (limit dolarsa) → ESCALATE
+```
+
+`Orchestrator` adım bütçesini ve yineleme sayısını izlerken `TaskRouter` gelen görevi anahtar kelimeler üzerinden hata düzeltme, mimari, test, refactor veya kod inceleme sınıfına ayırıyor. `VERIFY` aşaması başarısız olursa sistem kendiliğinden yeniden `DIAGNOSE` durumuna dönüyor; deneme hakkı tükendiğinde tahmin yürütmeye devam etmek yerine `ESCALATE` ile durup işi insana devrediyor.
+
+## 2. GBNF gramer ve Pydantic şemalarıyla kısıtlı çıktı
+
+Küçük modellerin en yaygın arızası, ayrıştırıcının beklediği XML/JSON biçimini bozmasıdır. Bunu istem metninde "lütfen şu biçimde yaz" diye rica ederek çözmek güvenilir değil.
+
+SENTINEL içinde `inference/grammar.py` her durum için ayrı bir GBNF grameri tutuyor. `llama.cpp` örnekleme katmanında izin verilmeyen token'ların olasılığı sıfırlandığı için model yalnızca geçerli XML yapısını üretebiliyor. Üretilen çıktı ardından `protocols` katmanındaki ayrıştırıcı ve Pydantic şemalarından geçiyor.
+
+Model katmanı ise `BaseModelEngine` soyut arayüzü arkasında duruyor; bugünkü uygulama `llama-cpp-python` üzerinden çalışıyor ve göreve göre farklı LoRA adaptörlerini (mimar, hata ayıklayıcı, QA, refactor) yüklemeyi hedefliyor.
+
+## 3. Deterministik araçlar ve iki farklı doğrulama katmanı
+
+Kod üretimi ve inceleme tarafında `tree-sitter` tabanlı AST ayrıştırıcı, linter, test çalıştırıcı ve unified diff motoru dış araç olarak bağlı. Bunların üstüne iki bağımsız doğrulama modülü koydum:
+
+- **ConformalGuard (`verification`):** Aynı soruya modelden birden fazla örnek yanıt alıp aralarındaki tutarlılığı ölçüyor. Tutarlılık kalibre edilmiş eşiğin altında kalırsa (model kendi içinde çelişiyorsa) yanıt vermekten kaçınıp bir çekimserlik ve güven sertifikası üretiyor.
+- **FinProof (`finproof`):** Finansal işlem izlerini Z3 SMT çözücüsü üzerinden AML ve KYC kurallarına karşı denetliyor. Bir kural ihlal edildiğinde genel bir uyarı yerine doğrudan ihlali kanıtlayan karşı örneği döndürüyor.
+
+Veri ve eğitim tarafında ise `data/generator` bir öğretmen modelden akıl yürütme örnekleri damıtıyor; `training` altında SFT eğitimi, LoRA birleştirme ve GGUF dışa aktarma betikleri yer alıyor.
+
+<NotKutusu tur="varsayim" baslik="v0.1.0 durum notu ve bilinen eksikler">
+  SENTINEL henüz 0.1.0 sürümünde ve uçtan uca canlı bir modelle çalışmıyor. Durum geçişleri, ConformalGuard ve FinProof kendi başlarına çalışır ve pytest testlerine sahip; ancak orkestratördeki durum işleyicileri şu an yer tutucu sabit değerler dönüyor, `analyze` komutu simüle edilmiş bir akış gösteriyor ve çekirdek durum makinesi ile araçların testleri henüz yazılmadı.
+</NotKutusu>
+
+## Sıradaki adım
+
+Öncelikli iş, simüle edilmiş durum işleyicilerini gerçek `llama.cpp` model çağrılarına ve GBNF gramerlerine bağlamak; ardından ConformalGuard ve Z3 denetimini `CONFORMAL_CHECK` ile `FORMAL_VERIFY` geçişlerine gerçekten bağlayıp küçük LoRA adaptörlerini gerçek hata düzeltme görevlerinde sınamak.

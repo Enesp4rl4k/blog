@@ -1,0 +1,45 @@
+---
+baslik: "Canlı emri kod düzeyinde yasaklamak: kâğıt portföy ve değişmez işlem defteri"
+ozet: "Bir stratejinin işlem maliyetleri sonrası gerçek avantajını ölçmeden aracı kuruma bağlamak pahalı bir hatadır. bist-quant içinde canlı emri mimari olarak imkânsız kılan tasarım kararları."
+tarih: 2026-12-11
+kategori: quant
+etiketler: ["bist", "backtest", "risk yönetimi", "kâğıt portföy", "python"]
+proje: bist-quant-tradebot
+taslak: false
+---
+
+import NotKutusu from '../../components/NotKutusu.astro';
+
+Bir alım satım fikri geçmiş veride kârlı göründüğünde en tehlikeli refleks, aceleyle aracı kurum API'si bağlamaktır. Oysa komisyon, BSMV, alış–satış makası, kayma ve bayat veri bir araya geldiğinde kâğıt üzerinde iyi duran kuralların çoğu canlıda erir.
+
+[bist-quant](../../projeler/bist-quant-tradebot/) platformunu bu ara adımı disipline etmek için geliştirdim: Borsa İstanbul'da kapanışı onaylanmış günlük barlardan sinyal üreten, her sinyali risk kapılarından geçirip yalnızca dahili bir kâğıt portföye işleyen bir araştırma hattı. Canlı emir göndermek yalnız ayar dosyasıyla değil, **doğrudan kod mimarisiyle** engellenmiş durumda.
+
+## `NoOpExecutionPort` ve tek yönlü sinyal hattı
+
+Sistemde canlı emir kapısı olan `NoOpExecutionPort` varsayılan olarak aktiftir ve kendisine gelen her canlı emir isteğini açıkça reddeder. Grafik ve alarm kaynağı olarak TradingView'i kullanıyorum; gerçek bir işlem yapılacaksa o karar ve uygulama tamamen el ile, platformun dışında kalır.
+
+Hattın akışı beş sıralı aşamadan oluşuyor:
+
+1. **Sinyal girişi ve eşlik testi:** Pine Script ile yazdığım TOMA göstergesi (açılış fiyatları üzerinde hareketli ortalama ve iz süren bant) TradingView alarmı olarak FastAPI webhook'una düşüyor. Aynı mantığın Python karşılığı `TomaStrategyAdapter` içinde duruyor; Pine çıktısı ile Python adaptörünün aynı barlarda aynı sinyali ürettiğini eşlik testleriyle kontrol ediyorum.
+2. **Değişmez işlem defteri (`ImmutableLedger`):** Gelen ham webhook mesajı, üretilen sinyal, risk kapısının kararı, kâğıt emir, gerçekleşme fiyatı ve güncel pozisyon satır satır eklemeli bir deftere yazılıyor (yerelde SQLite, Docker kurulumunda PostgreSQL; şema yönetimi Alembic ile).
+3. **Risk ve boyutlama (`RiskGovernor` & `PositionSizer`):** Sinyal bayat veriden gelmişse, sistem genel duraklatma modundaysa veya düşüş merdiveni (drawdown ladder) eşiği aşılmışsa emir reddediliyor ve reddin nedeni kodlu olarak deftere işleniyor.
+4. **Sonraki seans açılışında kâğıt gerçekleşme (`BistCostModel`):** $t$ günü kapanışında doğan sinyal aynı günün fiyatından değil, bir sonraki seansın açılışında doluyor. Maliyet modeli komisyonu, BSMV'yi, makası ve kaymayı fiyata doğrudan yansıtıyor.
+5. **İzleme arayüzü:** React ve Vite ile yazılmış küçük bir kontrol ekranı sinyalleri, risk kararlarını ve açık/kapalı kâğıt pozisyonları listeliyor.
+
+## Strateji yaşam döngüsü ve durdurma kuralı
+
+Platformdaki doğrulama modülleri walk-forward pencerelerini, purged k-fold bölünmesini, blok bootstrap'ı, deflated Sharpe oranını ve aşırı uyum olasılığını (PBO) hesaplıyor. Her fikir önce yazılı bir hipotez olarak kaydediliyor, parametreleri kilitleniyor ve beş basamaklı yaşam döngüsünden geçmeden ilerleyemiyor:
+
+```text
+draft → backtest → shadow → paper → proven
+```
+
+TOMA dışında VİOP spot–vadeli baz taraması ve düşük oynaklık stratejisi için de adaptörler yazdım. Şu an TOMA hipotezi kâğıt örneklem toplama aşamasında ve önceden sabitlenmiş bir durdurma kuralına bağlı: **en az 30 kapanmış kâğıt işlem birikmeden** strateji hakkında olumlu ya da olumsuz bir karar verilmeyecek.
+
+<NotKutusu tur="not" baslik="Kapsam ve dürüstlük notu">
+  Webhook'tan kâğıt gerçekleşmeye kadar olan hat ve risk/maliyet/defter pytest testleri çalışıyor; ancak canlı bir aracı kurum adaptörü yazılmadan önce tamamlanması gereken kontrol listesinin (emir API'si, hız limitleri, saat eşitleme, acil durdurma) hiçbir maddesi henüz işaretli değil. Buradaki içerik yalnızca yöntem ve yazılım mimarisi notudur, yatırım tavsiyesi değildir.
+</NotKutusu>
+
+## Eski prototipler ve sıradaki iş
+
+Kökteki `alpha_engine` ve `backtest_engine` klasörleri önceki araştırma prototiplerinden miras kaldı; `TomaStrategyAdapter` hâlâ o motoru sarıyor. Sıradaki teknik işler bu eski sarmalayıcıyı sadeleştirmek, TOMA için 30 kapanmış kâğıt işlem örneklemini beklemek ve diğer adaptörleri de aynı ön kayıt disiplinine bağlamak.
