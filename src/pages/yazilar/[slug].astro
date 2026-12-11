@@ -58,7 +58,8 @@ const monogram = yazarAdi
   .toUpperCase();
 
 const tamUrl = Astro.site ? new URL(yol(`/yazilar/${yazi.id}/`), Astro.site).href : undefined;
-const ogYolu = gorsel ? (gorsel.startsWith('http') ? gorsel : yol(gorsel)) : yol('/og-default.png');
+const etkinGorsel = gorsel ?? `/og/yazilar/${yazi.id}.png`;
+const ogYolu = etkinGorsel.startsWith('http') ? etkinGorsel : yol(etkinGorsel);
 const ogTamUrl = Astro.site ? new URL(ogYolu, Astro.site).href : undefined;
 
 const yapiVerisi = {
@@ -91,7 +92,7 @@ const linkedinPaylas = `https://www.linkedin.com/sharing/share-offsite/?url=${en
   tur="article"
   yayinTarihi={tarih}
   guncellemeTarihi={guncelleme}
-  gorsel={gorsel}
+  gorsel={etkinGorsel}
   yapiVerisi={yapiVerisi}
 >
   <div class="okuma-cubugu" aria-hidden="true">

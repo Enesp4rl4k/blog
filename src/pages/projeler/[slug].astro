@@ -23,6 +23,8 @@ const [{ Content }, ilgiliYazilar] = await Promise.all([
 ]);
 
 const tamUrl = Astro.site ? new URL(yol(`/projeler/${proje.id}/`), Astro.site).href : undefined;
+const etkinGorsel = `/og/projeler/${proje.id}.png`;
+const ogTamUrl = Astro.site ? new URL(yol(etkinGorsel), Astro.site).href : undefined;
 const yapiVerisi = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareSourceCode',
@@ -31,6 +33,7 @@ const yapiVerisi = {
   ...(teknolojiler.length > 0 ? { programmingLanguage: teknolojiler } : {}),
   ...(repo ? { codeRepository: repo } : {}),
   ...(tamUrl ? { url: tamUrl } : {}),
+  ...(ogTamUrl ? { image: ogTamUrl } : {}),
   author: {
     '@type': 'Person',
     name: SITE.yazar || SITE.ad,
@@ -39,7 +42,7 @@ const yapiVerisi = {
 };
 ---
 
-<Base baslik={ad} aciklama={ozet} yapiVerisi={yapiVerisi}>
+<Base baslik={ad} aciklama={ozet} gorsel={etkinGorsel} yapiVerisi={yapiVerisi}>
   <div class="wrap">
     <article class="yazi">
       <header class="yazi-bas">

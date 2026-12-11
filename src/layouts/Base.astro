@@ -38,7 +38,7 @@ const tamBaslik = baslik ? `${baslik} · ${SITE.ad}` : `${SITE.ad} — ${SITE.sl
 const kanonik = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
 const ogGorselYolu = gorsel.startsWith('http://') || gorsel.startsWith('https://') ? gorsel : yol(gorsel);
 const ogGorsel = Astro.site ? new URL(ogGorselYolu, Astro.site).href : ogGorselYolu;
-const varsayilanOg = gorsel === '/og-default.png';
+const varsayilanOg = gorsel === '/og-default.png' || gorsel.startsWith('/og/');
 
 const siteKoku = Astro.site ? new URL(yol('/'), Astro.site).href : undefined;
 const kisiVerisi: Record<string, unknown> = {
