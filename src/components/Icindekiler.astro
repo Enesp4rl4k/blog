@@ -1,0 +1,102 @@
+---
+interface BaslikOgesi {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  basliklar: BaslikOgesi[];
+  yer: 'masaustu' | 'mobil';
+}
+
+const { basliklar, yer } = Astro.props;
+const icindekiler = basliklar.filter((b) => b.depth === 2 || b.depth === 3);
+---
+
+{
+  icindekiler.length >= 2 && yer === 'masaustu' && (
+    <nav class="icindekiler-masaustu" aria-label="İçindekiler">
+      <p class="etiket">İçindekiler</p>
+      <ol>
+        {icindekiler.map((b) => (
+          <li data-duzey={b.depth}>
+            <a href={`#${b.slug}`} data-hedef={b.slug}>
+              {b.text}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+
+{
+  icindekiler.length >= 2 && yer === 'mobil' && (
+    <details class="icindekiler-mobil">
+      <summary>İçindekiler</summary>
+      <ol>
+        {icindekiler.map((b) => (
+          <li data-duzey={b.depth}>
+            <a href={`#${b.slug}`} data-hedef={b.slug}>
+              {b.text}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </details>
+  )
+}
+
+<script>
+  let aktifGozlemci: IntersectionObserver | null = null;
+
+  function icindekilerKur() {
+    aktifGozlemci?.disconnect();
+    aktifGozlemci = null;
+
+    const baglar = Array.from(document.querySelectorAll<HTMLAnchorElement>('.icindekiler-masaustu a[data-hedef]'));
+    if (baglar.length === 0 || !('IntersectionObserver' in window)) return;
+
+    const hedefler = baglar
+      .map((a) => document.getElementById(a.dataset.hedef || ''))
+      .filter((el): el is HTMLElement => el !== null);
+
+    if (hedefler.length === 0) return;
+
+    let etkinId = hedefler[0].id;
+    const guncelle = (id: string) => {
+      etkinId = id;
+      baglar.forEach((a) => {
+        if (a.dataset.hedef === etkinId) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+    };
+
+    aktifGozlemci = new IntersectionObserver(
+      (girdiler) => {
+        const gorunen = girdiler.filter((g) => g.isIntersecting);
+        if (gorunen.length > 0) {
+          gorunen.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          guncelle(gorunen[0].target.id);
+        }
+      },
+      { rootMargin: '-12% 0px -72% 0px', threshold: 0 },
+    );
+
+    hedefler.forEach((el) => aktifGozlemci!.observe(el));
+    guncelle(etkinId);
+  }
+
+  const w = window as Window & { __atolyeIcindekilerDinleyici?: boolean };
+  if (!w.__atolyeIcindekilerDinleyici) {
+    w.__atolyeIcindekilerDinleyici = true;
+    document.addEventListener('astro:before-swap', () => {
+      aktifGozlemci?.disconnect();
+      aktifGozlemci = null;
+    });
+    document.addEventListener('astro:page-load', icindekilerKur);
+  }
+
+  icindekilerKur();
+</script>

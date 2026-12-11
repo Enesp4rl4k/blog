@@ -1,0 +1,81 @@
+---
+baslik: "Dil modellerine Türkiye piyasalarını bağlamak: BIST Trader MCP mimarisi"
+ozet: "Dil modelleri canlı veri ve deterministik hesap olmadan finansal analizde kolayca uyduruyor. TCMB EVDS, KAP, VİOP ve TradingView'ı tek MCP yüzeyinde toplarken verdiğim tasarım kararları."
+tarih: 2026-12-04
+kategori: yapay-zeka
+etiketler: ["mcp", "yapay zekâ", "bist", "viop", "python"]
+proje: bist-trader-mcp
+taslak: false
+---
+
+import NotKutusu from '../../components/NotKutusu.astro';
+
+Bir dil modeline "THYAO'nun son KAP bildirimlerine, VİOP vade yapısına ve teknik seviyelerine bak" dediğinizde modelin en büyük zaafı hemen ortaya çıkar: elinde canlı veri ve deterministik bir hesap motoru yoksa ya eski eğitim verisinden rakam uydurur ya da opsiyon Yunanlarını ve Black-Scholes değerini metin tahminiyle hesaplamaya çalışır.
+
+[BIST Trader MCP](../../projeler/bist-trader-mcp/) projesini bu iki sorunu çözmek için yazdım. Yaklaşımım daha uzun prompt yazmak değil, modelin yalnızca **gerçek zamanlı araç çağrılarıyla veri okuyup deterministik Python fonksiyonlarıyla hesap yapabildiği** tek bir Model Context Protocol (MCP) yüzeyi kurmaktı.
+
+## Üç katmanlı mimari
+
+Sunucuyu birbirinden sorumluluğu ayrılmış üç katman olarak tasarladım:
+
+```text
+TradingView Desktop (CDP :9222) + EVDS + KAP + VİOP + Global/Kripto
+        │
+        ▼
+[1. Veri Katmanı]       → önbellek, PDF/XHR ayrıştırma, kaynak etiketi
+        │
+        ▼
+[2. Kantitatif Motor]   → Black-Scholes, GARCH(1,1), NSS, Markowitz, Kelly/ATR
+        │
+        ▼
+[3. Füzyon Asistanı]    → Price Action boyutlama + Elliott senaryo + KAP kontrolü
+        │
+        ▼
+Sohbet Raporu (chat_report) + TradingView Pozisyon Kutusu Çizimi
+```
+
+Tek giriş noktası olan `run_market_assistant` çağrıldığında, model önce piyasa profilinden (`get_market_profile`) uygun zaman dilimlerini seçiyor: BIST hisse ve endekslerinde günlükten 1 saatliğe, VİOP kontratlarında 4 saatlikten 15 dakikalığa, kriptoda ise 4 saatlikten 1 saatliğe iniyor. Ardından Price Action destek/direnç ve FVG seviyeleri pozisyon boyutunu belirliyor, Elliott dalga katmanı alternatif senaryoyu ekliyor, KAP bildirimleri ya da fonlama oranı temel kontrol listesini tamamlıyor ve çıktı hem metin raporuna hem de TradingView grafiğindeki Long/Short kutusuna dönüşüyor.
+
+## Türkiye piyasalarında veri mühendisliği
+
+Küresel API'lerin aksine Türkiye piyasalarında verinin büyük bölümü tek bir temiz JSON uç noktasında durmuyor. Her kaynak için farklı bir toplama stratejisi gerekti:
+
+- **TCMB EVDS ve faiz eğrisi:** Politika faizi, TLREF ve 1 aydan 10 yıla devlet tahvili getiri eğrisi resmi API anahtarı üzerinden çekiliyor; üstüne Nelson-Siegel-Svensson (`fit_yield_curve_nss`) modeli uyduruluyor.
+- **Hazine DİBS ve MKK:** Üç aylık ihale takvimleri ve aylık yatırımcı istatistikleri PDF olarak yayınlandığı için `pdfplumber` ile ayrıştırılıp yapılandırılmış serilere çevriliyor.
+- **KAP ve Takasbank VİOP:** Playwright üzerinden gerçek XHR yanıtları okunarak önemli KAP bildirimleri süzülüyor; Takasbank üzerinden piyasa geneli teminat tamamlama (margin call) özeti ile 480'den fazla canlı VİOP vadeli ve opsiyon sözleşmesinin anlık uzlaşma/OI görüntüsü alınıyor.
+
+## Matematik dil modeline bırakılmaz
+
+Finansal hesaplarda LLM'e aritmetik yaptırmak yerine v0.4–v0.8 sürümleri boyunca bütün nicel araçları Python tarafına taşıdım. Bugün sunucu içinde çalışan başlıca deterministik araçlar şunlar:
+
+- **Türev ve oynaklık:** Black-Scholes Greeks ve ima edilen oynaklık çözücüsü, VİOP ve Deribit IV yüzeyleri, Close-to-Close + Parkinson + Garman-Klass gerçekleşen oynaklık ölçümü, RiskMetrics EWMA ($\lambda = 0{,}94$) ve `GARCH(1,1)` tahmini.
+- **Risk ve portföy:** Parametrik/tarihsel VaR ve Beklenen Kayıp (Expected Shortfall), senaryo bazlı stres testleri (`rates+200bp`, `tl_devalue_20pct`, `xu030_-10pct`), kapalı form Markowitz etkin sınır (25 nokta) ve Kelly / %1 ATR risk kuralı ile pozisyon boyutlama.
+- **TradingView köprüsü:** Live veriyi şablona gömen 6 adet Pine v6 tarifi (`tr_macro_backdrop`, `tr_basis_monitor`, `tr_kap_marker`, `tr_foreign_flow`, `tr_margin_pulse`, `tr_iv_surface`).
+
+## Uç nokta dürüstlüğü ve test ayrımı
+
+Bir MCP sunucusunda ajanı yanıltmanın en kolay yolu, aslında CAPTCHA veya WAF arkasında kalıp çalışmayan bir aracı çalışıyormuş gibi sunmaktır. Bu yüzden README ve araç kataloğunda her uç noktayı açıkça etiketledim:
+
+- `[LIVE]`: Gerçek veriyle doğrulanmış, üretim kalitesinde araçlar.
+- `[KEY]`: TCMB EVDS API anahtarı gerektiren araçlar.
+- `[WIP]`: Hedef portalın WAF/CAPTCHA kapısı arkasında olması nedeniyle henüz bağlanmamış araçlar (örneğin hisse bazlı MKK yabancı takas oranı ve sözleşme bazlı SPAN parametreleri).
+
+Aynı ayrımı testlerde de tuttum. Price Action, Elliott, füzyon kapıları ve tahvil/opsiyon matematiğini doğrulayan **304 pytest testi** tamamen çevrimdışı ve deterministik koşuyor. Dış kaynakların yanıt verip vermediğini ölçen ağ testleri ise ayrı bir `smoke_test.py` betiğinde tutuluyor; böylece bir dış site değiştiğinde çekirdek mantık testleri gölgelenmiyor.
+
+```json
+{
+  "mcpServers": {
+    "bist-trader": {
+      "command": ".venv\\Scripts\\python.exe",
+      "args": ["-m", "bist_trader_mcp"],
+      "env": {
+        "TRADINGVIEW_MCP_PATH": "C:\\path\\to\\tradingview-mcp"
+      }
+    }
+  }
+}
+```
+
+<NotKutusu tur="not" baslik="Kapsam sınırı">
+  BIST Trader MCP bir karar ve araştırma asistanıdır; hiçbir aracı kuruma canlı emir göndermez ve kâr garantisi veren otomatik bir işlem botu değildir. Tüm çıktılar insan denetimine yardımcı olmak içindir.
+</NotKutusu>

@@ -11,6 +11,9 @@ const yazilar = defineCollection({
     guncelleme: z.coerce.date().optional(),
     kategori: z.enum(['yapay-zeka', 'quant', 'degerleme', 'teknoloji']),
     etiketler: z.array(z.string()).default([]),
+    proje: z.string().optional(),
+    gorsel: z.string().optional(),
+    onecikan: z.boolean().default(false),
     taslak: z.boolean().default(false),
   }),
 });

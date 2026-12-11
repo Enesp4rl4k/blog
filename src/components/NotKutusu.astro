@@ -1,0 +1,88 @@
+---
+import { Info, Lightbulb, AlertTriangle, Compass } from '@lucide/astro';
+
+type Tur = 'not' | 'ipucu' | 'uyari' | 'varsayim';
+
+interface Props {
+  tur?: Tur;
+  baslik?: string;
+}
+
+const VARSAYILAN_BASLIK: Record<Tur, string> = {
+  not: 'Not',
+  ipucu: 'İpucu',
+  uyari: 'Uyarı',
+  varsayim: 'Varsayım',
+};
+
+const { tur = 'not', baslik } = Astro.props;
+const gosterilenBaslik = baslik ?? VARSAYILAN_BASLIK[tur];
+---
+
+<aside class="not-kutusu" data-tur={tur}>
+  <p class="not-kutusu-baslik">
+    {tur === 'not' && <Info size={15} stroke-width={2} aria-hidden="true" />}
+    {tur === 'ipucu' && <Lightbulb size={15} stroke-width={2} aria-hidden="true" />}
+    {tur === 'uyari' && <AlertTriangle size={15} stroke-width={2} aria-hidden="true" />}
+    {tur === 'varsayim' && <Compass size={15} stroke-width={2} aria-hidden="true" />}
+    <span>{gosterilenBaslik}</span>
+  </p>
+  <div class="not-kutusu-icerik">
+    <slot />
+  </div>
+</aside>
+
+<style>
+  .not-kutusu {
+    margin: 1.85rem 0;
+    padding: 1.1rem 1.3rem;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--r-md);
+    font-family: var(--sans);
+    font-size: 0.94rem;
+    line-height: 1.65;
+  }
+
+  .not-kutusu[data-tur='uyari'] {
+    background: var(--accent-2-soft);
+    border-color: color-mix(in srgb, var(--accent-2) 28%, transparent);
+    border-left-color: var(--accent-2);
+  }
+
+  .not-kutusu[data-tur='varsayim'] {
+    background: var(--surface);
+    border-color: var(--line-strong);
+    border-left-color: var(--ink);
+  }
+
+  .not-kutusu-baslik {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .not-kutusu[data-tur='uyari'] .not-kutusu-baslik {
+    color: var(--accent-2);
+  }
+
+  .not-kutusu[data-tur='varsayim'] .not-kutusu-baslik {
+    color: var(--ink);
+  }
+
+  .not-kutusu-icerik :global(> * + *) {
+    margin-top: 0.65rem;
+  }
+
+  .not-kutusu-icerik :global(p:last-child) {
+    margin-bottom: 0;
+  }
+</style>

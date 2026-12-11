@@ -1,0 +1,72 @@
+---
+baslik: "Git deposunu veritabanı olarak kullanmanın sınırları: Esham mimari otopsisi"
+ozet: "Sunucusuz ve veritabanısız başlayan otomatik piyasa yayın hattı 1.762 rapora ulaşınca 20.000 dosya sınırına, sessiz hatalara ve bayat veri sorununa tosladı. Ölçerek yaptığım sadeleştirme."
+tarih: 2026-12-01
+kategori: teknoloji
+etiketler: ["mimari", "otomasyon", "veri kalitesi", "statik site"]
+proje: esham
+taslak: false
+---
+
+import BarChart from '../../components/BarChart.astro';
+import NotKutusu from '../../components/NotKutusu.astro';
+
+[Esham](../../projeler/esham/) projesini kurarken başlangıçtaki hedefim olabilecek en yalın, sunucusuz ve maliyetsiz mimariyi kurmaktı: Python botu KAP, BIST, VİOP ve emtia verilerini toplasın; raporları JSON dosyası olarak doğrudan Git deposuna yazsın; Next.js statik dışa aktarma (`output: "export"`) ile sayfaları üretip Cloudflare Pages'e dağıtsın.
+
+İlk aylarda bu yapı kusursuz çalıştı. Sıfır veritabanı bakımı, anında önizleme ve tek JSON sözleşmesi sayesinde geliştirme hızı çok yüksekti. Ancak depo 1.762 rapora, 976 commit'e ve 164 MB boyutundaki görsel klasörüne ulaştığında mimarinin taşıma kapasitesi alarm vermeye başladı. 20–23 Kasım 2026 arasında yaptığım mimari denetimde bulduklarımı ve ölçerek uyguladığım düzeltmeleri aşağıda topladım.
+
+## 20.000 dosya duvarı ve yüzde 69 budama
+
+Cloudflare Pages statik dağıtım başına en fazla **20.000 dosya** kabul ediyor. Denetim gününde Esham'ın derleme çıktısı **19.115 dosyaya** ulaşmıştı. Bu sayının 15.858'ini yalnızca `rapor/` klasörü oluşturuyordu: 1.762 adet `.html` sayfası ve Next.js App Router'ın her rapor için ürettiği 14.096 adet istemci önbellek (`.txt`) parçası.
+
+Günde ortalama 6 yeni rapor üretildiğinde her rapor çıktıya 9 dosya ekliyordu. Hesap ortadaydı: yaklaşık **16 gün içinde** 20.000 sınırı aşılacak ve sitenin tüm yayın akışı duracaktı.
+
+<BarChart
+  baslik="Esham statik derleme dosya sayısı ve Cloudflare Pages sınırı"
+  veriler={[
+    { etiket: 'Sınır', deger: 20000, vurgu: true },
+    { etiket: 'Budama Öncesi', deger: 19115, vurgu: true },
+    { etiket: 'Budama Sonrası', deger: 5948 },
+  ]}
+  birim="dosya"
+  kaynak="20 Kasım 2026 mimari denetim ölçümü. postbuild betiği rapor başına dosya sayısını 9'dan 2'ye indirdi."
+/>
+
+Next.js'in istemci tarafı sayfa geçişlerini kırmadan gereksiz prefetch payload parçalarını temizleyen bir `postbuild` betiği yazdım (`slug.txt` korunup ara parçalar elendi). Toplam dosya sayısı bir anda **5.948'e** düştü — yani yüzde 69 küçülme sağlandı ve mevcut tempoyla yaklaşık 3 yıllık ek pay açıldı.
+
+## Sessiz hata yutma ve saat dilimi yanılgısı
+
+Depo büyürken gözden kaçan iki altyapı kusuru daha çıktı:
+
+1. **Yeşil görünen kırık yayınlar:** Zamanlanmış GitHub Actions iş akışında dağıtım adımında `continue-on-error: true`, içerik gönderiminde ise `git push ... || true` duruyordu. Yani yayın kırılsa bile iş akışı yeşil tamamlanıyor, sorun günlerce fark edilmiyordu. İki adımı ayırıp gerçek hata kodlarıyla yeniden deneme ve günlük `health.yml` denetimi ekledim.
+2. **React #418 hydration hatası:** `MorningCockpit` bileşeni bugünün tarihini render anında yazıyordu; statik HTML CI makinesinin derleme gününü ve UTC saat dilimini taşırken tarayıcı İstanbul saatini görüyordu. Tarih biçimlendirmesini `Europe/Istanbul` saat dilimine sabitleyip istemci tarafına taşıyarak bu tutarsızlığı kapattım.
+
+Öte yandan depo sağlığı da ölçüldü: 976 commit'in 883'ü (yüzde 90'ı) bot tarafından atılmıştı, `.git` klasörü 154 MB'a ve `web/public/cards` klasörü 1.786 görselle 164 MB'a çıkmıştı.
+
+## "Kaynaksız sayı yayınlanmaz" temizliği
+
+Mimari denetimin ikinci yarısı veri dürüstlüğü üzerineydi. Eski sürümden kalan bazı bölümlerde dış veri kaynağı kapanmış ya da statik tablolar güncellenmez hâle gelmişti. 23 Kasım 2026 denetiminde şu kuralı sert biçimde uyguladım: **kaynaksız ve ölçülmemiş hiçbir sayı sitede durmayacak**.
+
+- Kaynağı programatik olarak erişilemeyen Et-Yem paritesi, devalüasyon radarı, temettü ve geri alım sayfaları ile tarihsiz `bist-quant-valuation.json` dosyası yayından kaldırıldı.
+- Geçmişte Et-Yem bloğu içeren 10 raporda bu bölüm silinip yerine `corrections.json` üzerinden görünür bir **"Düzeltme (23 Kasım 2026)"** kaydı eklendi.
+- Eski sabit kur tablosu yerine TCMB XML akışı bağlandı.
+- Veri tazeliği için evren dosyasının genel `updated_at` damgasına güvenmek yerine her hisse ve fon satırına kendi tarih damgası konuldu; **120 saatlik** tek bir bayatlık eşiği belirlendi. 120 saatten eski satırlar tarayıcıda "bayat" etiketiyle işaretlenip sektör medyanlarından dışlandı.
+
+## 110 hisselik KAP kapsamı neden sınırlı?
+
+Şirket finansallarında Yahoo Finance tablolarında hatalar ölçülünce (örneğin PETKM ve DOAS'ta sapmalar, SAHOL'da yüzde 35'i aşan hasılat farkı) KAP verisini birincil kaynak yapmaya karar verdim. Ancak 110 hissenin tamamı aynı şablonda değildi:
+
+| Durum | Hisse sayısı | Teknik neden |
+| :--- | :---: | :--- |
+| KAP finansalı yayında | 24 | Tek koşu bütçesi (~25 hisse / 480 sn) ve başarılı ayrıştırma |
+| Henüz çekilmedi | 67 | İlerleme kuyruğu ve önbellek sürekliliği eksikti |
+| Banka (`banks_role_*`) | 10 | Gelir tablosunda standart `Revenue` yok; 3 sütunlu TP/YP/toplam bilanço |
+| Sigorta (`insurance_role_*`) | 5 | Ayrı teknik gelir tablosu şablonu |
+| Aracı kurum | 2 | Genel şablonla uyumlu (ISMEN doğrulandı), filtre dışında kalıyordu |
+| Yabancı ihraççı / fark | 2 | XBRL tablosu yok (DOCO) veya Yahoo ile hasılat farkı > %35 (SAHOL) |
+
+Çözüm olarak KAP taramasına 480 saniyelik adım bütçesi, `if: always()` ile yarıda kalsa bile ilerlemeyi kaydeden önbellek ve başarısız/şablon dışı hisseler için 7 günlük neden kodlu negatif önbellek ekledim.
+
+<NotKutusu tur="uyari" baslik="Depo = veritabanı modeli ne zaman terk edilmeli?">
+  Günde birkaç düzine dosya üreten statik bir yayın hattında Git deposunu veritabanı gibi kullanmak hem ucuz hem şeffaftır. Ancak hisse ve fon kapsamı 2.500+ sayfaya çıktığında, görseller yüzlerce megabayta ulaştığında veya gün içi anlık güncelleme gerektiğinde içeriği depodan çıkarıp Cloudflare R2/KV ve Worker cron katmanına taşımak kaçınılmaz oluyor.
+</NotKutusu>

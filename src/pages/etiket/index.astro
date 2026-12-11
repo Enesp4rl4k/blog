@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro';
+import { etiketleriGetir, yol } from '../../lib/icerik';
+
+const etiketler = await etiketleriGetir();
+---
+
+<Base baslik="Etiketler" aciklama="Atölye'deki yazıların konu etiketleri ve sıklıkları.">
+  <div class="wrap">
+    <header class="sayfa-bas">
+      <span class="etiket">Arşiv</span>
+      <h1>Etiketler</h1>
+      <p class="giris">
+        Yazılarda geçen tüm kavram ve teknik etiketler. <a class="ciz" href={yol('/yazilar/')}>Tüm yazılara dön</a>.
+      </p>
+    </header>
+
+    {
+      etiketler.length === 0 ? (
+        <p class="bos">Henüz etiket eklenmiş yazı yok.</p>
+      ) : (
+        <nav class="suzgec" aria-label="Tüm etiketler">
+          <ul>
+            {etiketler.map((e) => (
+              <li>
+                <a href={yol(`/etiket/${e.slug}/`)}>
+                  #{e.ad} <span class="sayi">{e.sayi}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+  </div>
+</Base>

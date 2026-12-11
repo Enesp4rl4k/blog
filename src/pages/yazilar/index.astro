@@ -22,7 +22,10 @@ const sayi = (k: Kategori) => yazilar.filter((y) => y.data.kategori === k).lengt
   <div class="wrap">
     <header class="sayfa-bas">
       <h1>Yazılar</h1>
-      <p class="giris">Tüm yazılar, yeniden eskiye. Tek bir konuya bakmak için aşağıdan seç.</p>
+      <p class="giris">
+        Tüm yazılar, yeniden eskiye. Tek bir konuya bakmak için aşağıdan seç ya da{' '}
+        <a class="ciz" href={yol('/etiket/')}>etiketlere göz at</a>.
+      </p>
     </header>
 
     <nav class="suzgec" aria-label="Konuya göre süz">
@@ -53,7 +56,7 @@ const sayi = (k: Kategori) => yazilar.filter((y) => y.data.kategori === k).lengt
             {yil}
             <span class="etiket">{liste.length} yazı</span>
           </h2>
-          <YaziListesi yazilar={liste} seviye={3} />
+          <YaziListesi yazilar={liste} seviye={3} gorunum="satir" />
         </section>
       ))
     }

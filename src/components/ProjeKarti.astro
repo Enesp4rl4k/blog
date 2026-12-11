@@ -1,4 +1,5 @@
 ---
+import { ArrowUpRight, Globe, Code2 } from '@lucide/astro';
 import { DURUMLAR } from '../site';
 import { yol, type Proje } from '../lib/icerik';
 
@@ -9,21 +10,50 @@ interface Props {
 
 const { proje, seviye = 3 } = Astro.props;
 const Baslik = `h${seviye}` as 'h2' | 'h3';
-const { ad, ozet, durum, teknolojiler } = proje.data;
+const { ad, ozet, durum, teknolojiler, repo, demo } = proje.data;
+const gorunenTeknolojiler = teknolojiler.slice(0, 4);
+const kalanTeknolojiSayisi = Math.max(0, teknolojiler.length - 4);
 ---
 
 <article class="proje-karti">
-  <p class="etiket durum" data-durum={durum}>{DURUMLAR[durum]}</p>
+  <div class="proje-karti-ust">
+    <p class="durum" data-durum={durum}>{DURUMLAR[durum]}</p>
+    {
+      (demo || repo) && (
+        <div class="proje-isaretler" aria-hidden="true">
+          {demo && (
+            <span class="proje-isaret" title="Canlı demo mevcut">
+              <Globe size={13} stroke-width={1.9} />
+              Canlı
+            </span>
+          )}
+          {repo && (
+            <span class="proje-isaret" title="Açık kaynak depo">
+              <Code2 size={13} stroke-width={1.9} />
+              GitHub
+            </span>
+          )}
+        </div>
+      )
+    }
+  </div>
+
   <Baslik class="baslik">
-    <a href={yol(`/projeler/${proje.id}/`)}>{ad}</a>
+    <a href={yol(`/projeler/${proje.id}/`)}>
+      <span>{ad}</span>
+      <ArrowUpRight class="kart-ok" size={17} stroke-width={1.9} aria-hidden="true" />
+    </a>
   </Baslik>
+
   <p class="ozet">{ozet}</p>
+
   {
-    teknolojiler.length > 0 && (
+    gorunenTeknolojiler.length > 0 && (
       <ul class="teknolojiler" aria-label="Teknolojiler">
-        {teknolojiler.map((t) => (
+        {gorunenTeknolojiler.map((t) => (
           <li>{t}</li>
         ))}
+        {kalanTeknolojiSayisi > 0 && <li>+{kalanTeknolojiSayisi}</li>}
       </ul>
     )
   }

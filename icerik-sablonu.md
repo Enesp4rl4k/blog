@@ -14,6 +14,7 @@ tarih: 2026-11-22
 guncelleme: 2026-12-01
 kategori: quant
 etiketler: ["etiket-bir", "etiket-iki"]
+proje: quantlab
 taslak: true
 ---
 
@@ -36,6 +37,9 @@ Giriş paragrafı: yazı hangi soruya bakıyor, sonuç ne.
 | `guncelleme` | hayır | Tarih, `YYYY-AA-GG`; yazıyı sonradan değiştirdiysen ekle, yoksa satırı sil |
 | `kategori` | evet | `yapay-zeka`, `quant`, `degerleme`, `teknoloji` değerlerinden biri |
 | `etiketler` | hayır | Metin listesi; yazılmazsa boş liste |
+| `proje` | hayır | İlgili projenin dosya adı (ör. `quantlab`); yazı ile proje arasında çift yönlü bağlantı kurar |
+| `gorsel` | hayır | Sosyal paylaşım (`og:image`) görsel yolu veya tam URL |
+| `onecikan` | hayır | `true` ya da `false`; yazılmazsa `false` |
 | `taslak` | hayır | `true` ya da `false`; yazılmazsa `false`. `true` iken yazı yayınlanan sitede görünmez |
 
 `quant` ve `degerleme` kategorisindeki yazıların altına yatırım tavsiyesi olmadığına dair uyarı otomatik eklenir.
@@ -78,4 +82,5 @@ taslak: true
 
 - Düz metinde süslü parantez ve küçüktür işareti bileşen söz dizimi sayılır. Bunları formülün ya da ters tırnaklı kodun içinde kullan.
 - Satır içi formül tek dolar işareti, ayrı satırdaki formül çift dolar işareti arasına yazılır.
-- Grafik için: `import LineChart from '../../components/LineChart.astro';` satırını üst bilgi bloğunun hemen altına ekle. Çalışan örnek `src/content/yazilar/bicim-rehberi.mdx` dosyasında.
+- Grafik için: `import LineChart from '../../components/LineChart.astro';` veya `import BarChart from '../../components/BarChart.astro';` satırını üst bilgi bloğunun hemen altına ekle.
+- Not/uyarı kutusu için: `import NotKutusu from '../../components/NotKutusu.astro';` (`tur`: `not | ipucu | uyari | varsayim`). Çalışan örnekler `src/content/yazilar/bicim-rehberi.mdx` dosyasında.

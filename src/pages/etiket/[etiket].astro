@@ -1,0 +1,52 @@
+---
+import Base from '../../layouts/Base.astro';
+import YaziListesi from '../../components/YaziListesi.astro';
+import { etiketleriGetir, etiketeGoreYazilar, yol } from '../../lib/icerik';
+
+export async function getStaticPaths() {
+  const etiketler = await etiketleriGetir();
+  return etiketler.map((e) => ({ params: { etiket: e.slug } }));
+}
+
+const slug = Astro.params.etiket!;
+const sonuc = await etiketeGoreYazilar(slug);
+if (!sonuc) {
+  throw new Error(`Etiket bulunamadı: ${slug}`);
+}
+
+const tumEtiketler = await etiketleriGetir();
+const { ad, yazilar } = sonuc;
+---
+
+<Base baslik={`#${ad}`} aciklama={`Atölye'de “${ad}” etiketli ${yazilar.length} yazı.`}>
+  <div class="wrap">
+    <header class="sayfa-bas">
+      <span class="etiket">Etiket</span>
+      <h1>#{ad}</h1>
+      <p class="giris">
+        Bu etikette {yazilar.length} yazı var. <a class="ciz" href={yol('/etiket/')}>Tüm etiketler</a>.
+      </p>
+    </header>
+
+    <nav class="suzgec" aria-label="Etiket süzgeci">
+      <ul>
+        <li>
+          <a href={yol('/etiket/')}>Tümü</a>
+        </li>
+        {
+          tumEtiketler.map((e) => (
+            <li>
+              <a href={yol(`/etiket/${e.slug}/`)} aria-current={e.slug === slug ? 'page' : undefined}>
+                #{e.ad} <span class="sayi">{e.sayi}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <section class="yil-grubu" aria-label={`${ad} etiketli yazılar`}>
+      <YaziListesi yazilar={yazilar} seviye={2} />
+    </section>
+  </div>
+</Base>

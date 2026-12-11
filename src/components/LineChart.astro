@@ -194,22 +194,6 @@ const erisimMetni = `${baslik}. Çizgi grafik. ${ozet}.`;
 </figure>
 
 <style>
-  .grafik {
-    margin: 2rem 0;
-    padding: 0;
-    container-type: inline-size;
-  }
-
-  .grafik-baslik {
-    margin: 0 0 0.5rem;
-    font-family: var(--sans);
-    font-size: 0.95rem;
-    font-weight: 600;
-    line-height: 1.35;
-    color: var(--ink);
-    text-align: left;
-  }
-
   .grafik-svg {
     display: block;
     width: 100%;
@@ -248,7 +232,7 @@ const erisimMetni = `${baslik}. Çizgi grafik. ${ozet}.`;
 
   .seri path {
     fill: none;
-    stroke-width: 2;
+    stroke-width: 2.2;
     stroke-linejoin: round;
     stroke-linecap: round;
   }
@@ -258,7 +242,7 @@ const erisimMetni = `${baslik}. Çizgi grafik. ${ozet}.`;
   }
 
   .seri .uc {
-    stroke: var(--paper);
+    stroke: var(--surface);
     stroke-width: 1.5;
   }
 
@@ -266,13 +250,5 @@ const erisimMetni = `${baslik}. Çizgi grafik. ${ozet}.`;
     font-family: var(--sans);
     font-weight: 600;
     fill: var(--ink);
-  }
-
-  .grafik-kaynak {
-    margin: 0.5rem 0 0;
-    font-family: var(--sans);
-    font-size: 0.8rem;
-    line-height: 1.4;
-    color: var(--ink-2);
   }
 </style>

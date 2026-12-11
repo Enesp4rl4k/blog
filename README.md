@@ -50,6 +50,8 @@ tarih: 2026-11-22
 guncelleme: 2026-12-01      # isteğe bağlı
 kategori: quant             # yapay-zeka | quant | degerleme | teknoloji
 etiketler: [faktör, python] # isteğe bağlı
+proje: quantlab             # isteğe bağlı (src/content/projeler/ içindeki dosya adı)
+gorsel: /og-default.png     # isteğe bağlı (sosyal paylaşım görseli)
 taslak: false               # isteğe bağlı
 ---
 ```
@@ -96,6 +98,14 @@ import LineChart from '../../components/LineChart.astro'
 ```
 
 `baslik`, `seriler` (`{ ad, veri }` listesi) ve `etiketler` zorunlu; `birim` ve `kaynak` isteğe bağlıdır. Her serideki değer sayısı etiket sayısıyla aynı olmalıdır.
+
+Sütun grafik (`BarChart.astro`) ve not kutusu (`NotKutusu.astro`) da `.mdx` yazılarda kullanılabilir; çalışan örnekler `src/content/yazilar/bicim-rehberi.mdx` içindedir.
+
+## Arama, etiketler ve yorumlar
+
+- **Site içi arama:** Üst menüdeki arama düğmesi veya `Ctrl+K` / `/` kısayolu ile anlık arama penceresi açılır. Tam sayfa arama `/ara/` adresindedir.
+- **Etiket arşivi:** Yazılardaki etiketler tıklanabilir; tüm etiketler `/etiket/` sayfasında listelenir.
+- **Yorumlar (Giscus):** İstenirse `src/site.ts` içindeki `YORUMLAR` nesnesine GitHub Discussions `repoId` ve `categoryId` bilgileri girilip `etkin: true` yapılarak açılabilir.
 
 > **Dikkat: yazılar arası bağlantılar göreli olmalı.** Site bir alt dizinden (ör. `kullanici.github.io/blog/`) sunulabildiği için markdown içinde başka bir yazıya `/yazilar/diger-yazi/` diye değil, `../diger-yazi/` diye bağlantı verin: `[önceki yazı](../diger-yazi/)`.
 

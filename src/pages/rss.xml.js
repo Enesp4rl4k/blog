@@ -1,5 +1,5 @@
 import rss from '@astrojs/rss';
-import { SITE } from '../site.ts';
+import { SITE, KATEGORILER } from '../site.ts';
 import { yazilariGetir, yol } from '../lib/icerik.ts';
 
 export async function GET(context) {
@@ -17,6 +17,8 @@ export async function GET(context) {
       title: yazi.data.baslik,
       description: yazi.data.ozet,
       pubDate: yazi.data.tarih,
+      author: SITE.yazar || undefined,
+      categories: [KATEGORILER[yazi.data.kategori], ...yazi.data.etiketler],
       // yol() taban yolu ekler; @astrojs/rss bunu site kökenine göre tam adrese çevirir.
       link: yol(`/yazilar/${yazi.id}/`),
     })),

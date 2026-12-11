@@ -1,0 +1,77 @@
+---
+baslik: "Finansal ajanlara nasıl güvenilir: orantılı onay eşiği, bağımsız doğrulama ve küçülen borç"
+ozet: "Aile şirketleri için ajan tabanlı CFO platformu geliştirirken asıl sorun modelin zekâsı değil denetlenebilirliği oldu. Güven kapısı, orantılı önemlilik eşiği ve mimari borç mandalı üzerine notlar."
+tarih: 2026-12-08
+kategori: yapay-zeka
+etiketler: ["yapay zekâ", "ajanlar", "yönetişim", "muhasebe", "langgraph"]
+proje: agentic-cfo
+taslak: false
+---
+
+import BarChart from '../../components/BarChart.astro';
+import NotKutusu from '../../components/NotKutusu.astro';
+
+Türkiye'deki şirketlerin büyük bölümü aile şirketi ve ikinci ya da üçüncü kuşağa geçemeyenlerin çoğunda asıl sorun pazar değil **yönetişim eksikliği**: her onay kurucunun ağzından çıkıyor, kimin neye yetkili olduğu yazılı değil ve bir muhasebe kaydının neden öyle atıldığına dair iz kalmıyor.
+
+[C-Suite](../../projeler/agentic-cfo/) (koddaki çalışma adıyla Tiphys) platformunu bu problemin yazılımla disipline edilebilen kısmını otomatikleştirmek için geliştirdim. Ancak çoklu ajan sistemini kurarken şunu fark ettim: bir finansal yazılımı üretime yaklaştıran şey dil modelinin akıcılığı değil, **ne zaman durmayı bildiği, kendi işini nasıl doğruladığı ve borç biriktirmeden nasıl büyüdüğü**.
+
+## Hiçbir ajan kendi ödevini notlamaz
+
+Platformun çekirdeğinde LangGraph üzerinde çalışan kontrol noktalı bir CFO hattı var:
+
+```text
+ingest → pnl → cashflow → forecast → anomaly → tax → budget → alert → reconcile → verifier → report
+```
+
+Buradaki kritik karar **bağımsız mutabakat ve doğrulama** adımları. Nakit akışı ve gelir tablosunu üreten ajan kendi çıktısına onay vermiyor; sonraki `reconcile` ve `verifier` düğümleri bilanço ve gelir tablosu özdeşliklerini deterministik olarak yeniden kontrol ediyor ve anlatı metninde hesaplanan sayılarla desteklenmeyen her rakamı işaretliyor.
+
+Ayrıca her çalıştırmanın bir güven skoru var. Güven skoru `0,80` eşiğinin altına düştüğünde (CEO grafiğinde `0,75`) akış `hold_for_review` düğümünde duruyor ve insan onayına düşüyor. Arayüz sadece "skor düşük" demiyor; skoru tam olarak hangi adımın aşağı çektiğini ayrıştırarak gösteriyor.
+
+## Veri kökeni: gerçek, tahmini ve kıyaslama ayrımı
+
+C-Suite içinde CFO ve Türk muhasebe (Tekdüzen Hesap Planı, e-Fatura, e-Defter, SMMM kuyruğu) rolleri doğrudan yüklenen banka ekstresi ve belgelerle çalışıyor. Ancak CEO, Risk, CTO, CMO, CHRO ve COO gibi diğer rollerde kullanıcı henüz ilgili veri kaynağını bağlamamış olabiliyor.
+
+Böyle bir durumda sistem tahmini bir metrik üretse bile bunu `data_source` etiketiyle (`real`, `estimated`, `benchmark`) açıkça ayırıyor, arayüzde kırmızı rozetle gösteriyor ve kural gereği **sentetik ya da tahmini bir sonucun başka bir ajanı otomatik tetiklemesine izin vermiyor**.
+
+## Orantılı onay eşiği: sabit 100.000 TL neden çalışmaz?
+
+Geliştirme sürecinde en önemli tasarım değişikliklerinden biri onay eşiklerinde oldu. Başlangıçta yetki matrisindeki `high_value` kuralı sabit `100.000 TL` idi. Ama yıllık cirosu 2 milyon TL olan bir şirketle 200 milyon TL olan bir şirkete aynı lira eşiğini uygulamak ya kurucuyu önemsiz kalemlerle boğuyor ya da büyük şirkette gerçek riski kaçırıyor.
+
+Bu yüzden `services/materiality.py` içinde şirketin kendi ölçeğine göre hesaplanan **orantılı önemlilik eşiği** kuralını kurdum:
+
+$$\text{Eşik} = \mathrm{clamp}\Big(\mathrm{yuvarla}_{2\text{sf}}\big(0{,}05 \times \overline{\text{Aylık Çıkış}}_{3\text{–}6\text{ ay}}\big),\; 5.000,\; 1.000.000\Big)$$
+
+Hesap, defterdeki son 3 ila 6 tam ayın ortalama aylık nakit çıkışının yüzde 5'ini alıp iki anlamlı basamağa yuvarlıyor ve `[5.000 TL, 1.000.000 TL]` aralığında tutuyor.
+
+<BarChart
+  baslik="Yıllık nakit çıkışına göre hesaplanan orantılı onay eşiği"
+  veriler={[
+    { etiket: '100B (Taban)', deger: 5 },
+    { etiket: '2M TL', deger: 8.3 },
+    { etiket: '200M TL', deger: 830 },
+    { etiket: '500M (Tavan)', deger: 1000, vurgu: true },
+  ]}
+  birim="bin TL"
+  kaynak="services/materiality.py içindeki %5 aylık ortalama çıkış formülünden hesaplanan örnek eşikler."
+/>
+
+Burada üç katı koruma koydum:
+
+1. **Asla sessizce devreye girmez:** Hesaplanan eşik önce öneri olarak gösterilir; şirket sahibi `acknowledge` etmeden eski kural değişmez.
+2. **Kayıt bütünlüğü ölçeklenmez:** Okunamayan satır, para birimi uyuşmazlığı, 3 gün/31 gün penceresindeki mükerrer fatura şüphesi, başarısız mutabakat veya TMS 24 ilişkili taraf eşleşmesi tutar ne olursa olsun her zaman insan onayına takılır.
+3. **Kendi ödediğini kendi onaylayamaz:** Ödeme tarihi değişikliği ve eşik belirleme yetkileri rol bazlı ayrılmıştır; bir kullanıcı eşiği değiştirip hemen ardından bekleyen teklifi onaylarsa sistem bunu `/onay` ekranında işaretler.
+
+## Mimari borç mandalı: ADR-0007 Ratchet
+
+Büyük bir kod tabanında mimari kuralları yalnızca dokümana yazmak işe yaramıyor; üç hafta sonra yeni bir özellik aceleyle sınırı deliyor. Hedef mimariye uymayan tüm eski dosyaları bir gecede yeniden yazmak da aylarca sürüyor.
+
+Bunun yerine `test_architecture_fitness.py` ve `test_architecture_boundaries.py` içine **küçülen liste mandalı (ratchet)** yerleştirdim. Örneğin kuralı ihlal eden 600 satır üstü 17 dosya ve hiçbir yerden içe aktarılmayan 20 modül birer dondurulmuş liste olarak teste girdi:
+
+- Yeni bir dosya kuralı bozarsa **test düşer**.
+- Listedeki eski bir dosya temizlenip artık ihlal etmez hale gelirse **test yine düşer** ve o kaydın listeden silinmesini ister.
+
+Yani teknik borç listesi yalnızca küçülebiliyor, asla büyüyemiyor. Bugün arka uçta **3.365 test** bu mimari sınırları da kapsayarak çalışıyor.
+
+<NotKutusu tur="varsayim" baslik="Mevcut sınırlar ve açık sorular">
+  Kayıt, dosya yükleme, CFO analizi, çift taraflı Tekdüzen yevmiye önerisi, mali müşavir onayı, dönem hash mühürlemesi ve kurumsallaşma endeksi uçtan uca çalışıyor. Ancak sistem şimdiye kadar sentetik/örnek verilerle sınandı; gerçek bir şirketin canlı banka ekstresi ve e-Fatura akışıyla saha doğrulaması sıradaki aşama.
+</NotKutusu>

@@ -1,0 +1,109 @@
+---
+import Base from '../layouts/Base.astro';
+import { yol } from '../lib/icerik';
+---
+
+<Base baslik="Ara" aciklama="Atölye'deki tüm yazılar ve projeler içinde anlık arama." indeksleme={false}>
+  <div class="wrap">
+    <header class="sayfa-bas">
+      <span class="etiket">Arama</span>
+      <h1>Yazılar ve projeler içinde ara</h1>
+      <p class="giris">Başlık, özet, etiket veya içerik metninde anlık olarak arama yapabilirsiniz. Kısayol: <kbd>Ctrl+K</kbd>.</p>
+    </header>
+
+    <section id="ara-sayfasi" class="ara-alan" data-indeks={yol('/arama-indeksi.json')}>
+      <form class="ara-form" role="search" onsubmit="return false;">
+        <label class="sr-only" for="ara-sayfa-girdi">Arama terimi</label>
+        <input
+          id="ara-sayfa-girdi"
+          class="ara-sayfa-girdi"
+          type="search"
+          placeholder="Örn. Sharpe, Cadastrum, Python, değerleme…"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </form>
+
+      <div class="suzgec" role="tablist" aria-label="İçerik türüne göre süz">
+        <ul>
+          <li><button type="button" data-tur="hepsi" aria-pressed="true">Tümü</button></li>
+          <li><button type="button" data-tur="yazi" aria-pressed="false">Yazılar</button></li>
+          <li><button type="button" data-tur="proje" aria-pressed="false">Projeler</button></li>
+        </ul>
+      </div>
+
+      <p id="ara-sayfa-durum" class="ara-sayfa-durum" role="status" aria-live="polite">İndeks yükleniyor…</p>
+      <ul id="ara-sayfa-sonuclar" class="ara-sayfa-sonuclar"></ul>
+    </section>
+  </div>
+
+  <script>
+    import { indeksYukle, araKayitlarda, sonucOgesiOlustur, type AramaKaydi } from '../lib/arama';
+
+    function araSayfasiKur() {
+      const alan = document.getElementById('ara-sayfasi') as HTMLElement | null;
+      const girdi = document.getElementById('ara-sayfa-girdi') as HTMLInputElement | null;
+      const durum = document.getElementById('ara-sayfa-durum') as HTMLParagraphElement | null;
+      const liste = document.getElementById('ara-sayfa-sonuclar') as HTMLUListElement | null;
+      const sekmeler = alan?.querySelectorAll<HTMLButtonElement>('[data-tur]');
+
+      if (!alan || !girdi || !durum || !liste || !sekmeler || alan.dataset.bagli) return;
+      alan.dataset.bagli = '1';
+
+      const indeksUrl = alan.dataset.indeks || '/arama-indeksi.json';
+      let kayitlar: AramaKaydi[] = [];
+      let aktifTur: 'hepsi' | 'yazi' | 'proje' = 'hepsi';
+
+      const params = new URLSearchParams(window.location.search);
+      const ilkQ = params.get('q') ?? '';
+      if (ilkQ) girdi.value = ilkQ;
+
+      function ciz() {
+        const eslesenler = araKayitlarda(kayitlar, girdi!.value, aktifTur);
+        liste!.replaceChildren();
+        const sorgu = girdi!.value.trim();
+        durum!.textContent = sorgu
+          ? `“${sorgu}” için ${eslesenler.length} sonuç bulundu.`
+          : `${eslesenler.length} içerik listeleniyor.`;
+
+        eslesenler.forEach((k) => {
+          liste!.appendChild(sonucOgesiOlustur(k));
+        });
+      }
+
+      sekmeler.forEach((dugme) => {
+        dugme.addEventListener('click', () => {
+          const tur = dugme.dataset.tur as 'hepsi' | 'yazi' | 'proje';
+          aktifTur = tur;
+          sekmeler.forEach((d) => d.setAttribute('aria-pressed', d === dugme ? 'true' : 'false'));
+          ciz();
+        });
+      });
+
+      girdi.addEventListener('input', () => {
+        const q = girdi.value.trim();
+        const url = new URL(window.location.href);
+        if (q) url.searchParams.set('q', q);
+        else url.searchParams.delete('q');
+        window.history.replaceState({}, '', url);
+        ciz();
+      });
+
+      indeksYukle(indeksUrl)
+        .then((data) => {
+          kayitlar = data;
+          ciz();
+        })
+        .catch(() => {
+          durum.textContent = 'Arama indeksi yüklenemedi.';
+        });
+    }
+
+    const w = window as Window & { __atolyeAraSayfaScript?: boolean };
+    if (!w.__atolyeAraSayfaScript) {
+      w.__atolyeAraSayfaScript = true;
+      document.addEventListener('astro:page-load', araSayfasiKur);
+    }
+    araSayfasiKur();
+  </script>
+</Base>

@@ -7,6 +7,8 @@ etiketler: ["rehber", "biçim", "örnek"]
 ---
 
 import LineChart from '../../components/LineChart.astro';
+import BarChart from '../../components/BarChart.astro';
+import NotKutusu from '../../components/NotKutusu.astro';
 
 export const yillar = Array.from(Array(11).keys());
 export const buyume = (oran) => yillar.map((t) => Math.round(100 * Math.pow(1 + oran, t) * 100) / 100);
@@ -107,6 +109,31 @@ Grafikler derleme sırasında SVG olarak çizilir, tarayıcıda JavaScript çal�
   birim="TL"
   kaynak="Yatay eksen: yıl. Formülden hesaplanan örnek; piyasa verisi ya da getiri beklentisi değildir."
 />
+
+<BarChart
+  baslik="Örnek dönemlik getiri dağılımı (gösterim amaçlı)"
+  veriler={[
+    { etiket: '2021', deger: 18.4 },
+    { etiket: '2022', deger: -6.2, vurgu: true },
+    { etiket: '2023', deger: 14.1 },
+    { etiket: '2024', deger: 21.8 },
+    { etiket: '2025', deger: 9.5 },
+  ]}
+  birim="%"
+  kaynak="Pozitif ve negatif değerleri aynı sıfır çizgisinde gösteren örnek sütun grafik."
+/>
+
+## Not kutuları
+
+Uzun teknik yazılarda varsayım, uyarı ya da kısa ipuçlarını metnin akışından ayırmak için `NotKutusu` bileşeni kullanılabilir:
+
+<NotKutusu tur="varsayim" baslik="Örnek varsayım">
+  Aşağıdaki hesaplamalarda işlem maliyeti sabit %0,10 kabul edilmiştir; kayma (slippage) ayrıca modellenmemiştir.
+</NotKutusu>
+
+<NotKutusu tur="uyari">
+  Buradaki tüm sayısal örnekler yalnızca bileşen yerleşimini sınamak içindir.
+</NotKutusu>
 
 ## Listeler
 

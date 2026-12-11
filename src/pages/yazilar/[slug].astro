@@ -1,9 +1,22 @@
 ---
 import 'katex/dist/katex.min.css';
 import { render } from 'astro:content';
+import { ArrowUp, Clock, Link2, Share2 } from '@lucide/astro';
 import Base from '../../layouts/Base.astro';
+import Icindekiler from '../../components/Icindekiler.astro';
+import YaziListesi from '../../components/YaziListesi.astro';
+import Yorumlar from '../../components/Yorumlar.astro';
 import { SITE, KATEGORILER, FINANS_KATEGORILERI, YASAL_UYARI } from '../../site';
-import { yazilariGetir, yol, tarihYaz, okumaSuresi, type Yazi } from '../../lib/icerik';
+import {
+  yazilariGetir,
+  projeleriGetir,
+  ilgiliYazilariGetir,
+  etiketSlug,
+  yol,
+  tarihYaz,
+  okumaSuresi,
+  type Yazi,
+} from '../../lib/icerik';
 
 export async function getStaticPaths() {
   const yazilar = await yazilariGetir(); // yeniden eskiye
@@ -24,65 +37,178 @@ interface Props {
 }
 
 const { yazi, onceki, sonraki } = Astro.props;
-const { baslik, ozet, tarih, guncelleme, kategori, etiketler } = yazi.data;
-const { Content } = await render(yazi);
+const { baslik, ozet, tarih, guncelleme, kategori, etiketler, proje, gorsel } = yazi.data;
+const { Content, headings } = await render(yazi);
 const sure = okumaSuresi(yazi.body);
 const finans = FINANS_KATEGORILERI.includes(kategori);
+
+const [projeler, ilgiliYazilar] = await Promise.all([
+  proje ? projeleriGetir() : Promise.resolve([]),
+  ilgiliYazilariGetir(yazi, 3),
+]);
+const bagliProje = proje ? projeler.find((p) => p.id === proje) ?? null : null;
+
+const yazarAdi = SITE.yazar || SITE.ad;
+const monogram = yazarAdi
+  .split(/\s+/)
+  .filter(Boolean)
+  .map((p) => p[0])
+  .join('')
+  .slice(0, 2)
+  .toUpperCase();
+
+const tamUrl = Astro.site ? new URL(yol(`/yazilar/${yazi.id}/`), Astro.site).href : undefined;
+const ogYolu = gorsel ? (gorsel.startsWith('http') ? gorsel : yol(gorsel)) : yol('/og-default.png');
+const ogTamUrl = Astro.site ? new URL(ogYolu, Astro.site).href : undefined;
+
+const yapiVerisi = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: baslik,
+  description: ozet,
+  datePublished: tarih.toISOString(),
+  ...(guncelleme ? { dateModified: guncelleme.toISOString() } : {}),
+  inLanguage: SITE.dil,
+  articleSection: KATEGORILER[kategori],
+  ...(etiketler.length > 0 ? { keywords: etiketler.join(', ') } : {}),
+  ...(tamUrl ? { mainEntityOfPage: { '@type': 'WebPage', '@id': tamUrl }, url: tamUrl } : {}),
+  ...(ogTamUrl ? { image: ogTamUrl } : {}),
+  author: {
+    '@type': 'Person',
+    name: yazarAdi,
+    ...(SITE.github ? { url: SITE.github } : {}),
+  },
+};
+
+const paylasUrl = tamUrl ?? Astro.url.href;
+const xPaylas = `https://x.com/intent/tweet?text=${encodeURIComponent(baslik)}&url=${encodeURIComponent(paylasUrl)}`;
+const linkedinPaylas = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(paylasUrl)}`;
 ---
 
-<Base baslik={baslik} aciklama={ozet} tur="article" yayinTarihi={tarih} guncellemeTarihi={guncelleme}>
+<Base
+  baslik={baslik}
+  aciklama={ozet}
+  tur="article"
+  yayinTarihi={tarih}
+  guncellemeTarihi={guncelleme}
+  gorsel={gorsel}
+  yapiVerisi={yapiVerisi}
+>
+  <div class="okuma-cubugu" aria-hidden="true">
+    <div class="okuma-cubugu-ic" id="okuma-cubugu"></div>
+  </div>
+
   <div class="wrap">
     <article class="yazi">
       <header class="yazi-bas">
-        <a class="etiket" href={yol(`/konu/${kategori}/`)}>{KATEGORILER[kategori]}</a>
+        <div class="yazi-bas-ust">
+          <a class="kategori-hap" href={yol(`/konu/${kategori}/`)}>{KATEGORILER[kategori]}</a>
+          {
+            bagliProje && (
+              <a class="etiket" href={yol(`/projeler/${bagliProje.id}/`)}>
+                Proje · {bagliProje.data.ad}
+              </a>
+            )
+          }
+        </div>
+
         <h1>{baslik}</h1>
         <p class="giris">{ozet}</p>
+
+        <div class="yazi-meta-serit">
+          <span class="yazar-kutu">
+            <span class="yazar-monogram" aria-hidden="true">{monogram}</span>
+            <span>{yazarAdi}</span>
+          </span>
+          <time datetime={tarih.toISOString()}>{tarihYaz(tarih)}</time>
+          <span class="yazi-kart-sure">
+            <Clock size={14} stroke-width={1.9} aria-hidden="true" />
+            {sure} dakika okuma
+          </span>
+        </div>
       </header>
 
-      <dl class="kunye">
-        <div>
-          <dt>Yayın</dt>
-          <dd><time datetime={tarih.toISOString()}>{tarihYaz(tarih)}</time></dd>
-        </div>
+      <aside class="yazi-yan">
+        <dl class="kunye">
+          <div>
+            <dt>Yayın</dt>
+            <dd><time datetime={tarih.toISOString()}>{tarihYaz(tarih)}</time></dd>
+          </div>
+          {
+            guncelleme && (
+              <div>
+                <dt>Güncelleme</dt>
+                <dd>
+                  <time datetime={guncelleme.toISOString()}>{tarihYaz(guncelleme)}</time>
+                </dd>
+              </div>
+            )
+          }
+          <div>
+            <dt>Okuma süresi</dt>
+            <dd>{sure} dakika</dd>
+          </div>
+          {
+            SITE.yazar && (
+              <div>
+                <dt>Yazar</dt>
+                <dd>{SITE.yazar}</dd>
+              </div>
+            )
+          }
+        </dl>
+
+        <Icindekiler basliklar={headings} yer="masaustu" />
+
         {
-          guncelleme && (
-            <div>
-              <dt>Güncelleme</dt>
-              <dd>
-                <time datetime={guncelleme.toISOString()}>{tarihYaz(guncelleme)}</time>
-              </dd>
-            </div>
+          bagliProje && (
+            <a class="bagli-proje-kart" href={yol(`/projeler/${bagliProje.id}/`)}>
+              <span class="etiket">İlgili proje</span>
+              <strong>{bagliProje.data.ad}</strong>
+              <span>Proje sayfasını incele →</span>
+            </a>
           )
         }
-        <div>
-          <dt>Okuma süresi</dt>
-          <dd>{sure} dakika</dd>
-        </div>
-        {
-          SITE.yazar && (
-            <div>
-              <dt>Yazar</dt>
-              <dd>{SITE.yazar}</dd>
-            </div>
-          )
-        }
-      </dl>
+      </aside>
 
       <div class="yazi-govde">
+        <Icindekiler basliklar={headings} yer="mobil" />
+
         <div class="prose">
           <Content />
         </div>
 
-        <footer class="yazi-son">
+        <footer class="yazi-son-kart">
           {
             etiketler.length > 0 && (
               <ul class="etiketler" aria-label="Etiketler">
-                {etiketler.map((e) => (
-                  <li>{e}</li>
-                ))}
+                {etiketler.map((e) => {
+                  const slug = etiketSlug(e);
+                  return (
+                    <li>
+                      {slug ? <a href={yol(`/etiket/${slug}/`)}>#{e}</a> : <span>#{e}</span>}
+                    </li>
+                  );
+                })}
               </ul>
             )
           }
+
+          <div class="paylas" aria-label="Yazıyı paylaş">
+            <button type="button" class="paylas-kopyala" data-url={paylasUrl}>
+              <Link2 size={14} stroke-width={2} aria-hidden="true" />
+              <span>Bağlantıyı kopyala</span>
+            </button>
+            <a class="paylas-bag" href={xPaylas} target="_blank" rel="noopener noreferrer">
+              <Share2 size={14} stroke-width={1.9} aria-hidden="true" />
+              <span>X’te paylaş</span>
+            </a>
+            <a class="paylas-bag" href={linkedinPaylas} target="_blank" rel="noopener noreferrer">
+              <Share2 size={14} stroke-width={1.9} aria-hidden="true" />
+              <span>LinkedIn</span>
+            </a>
+          </div>
+
           {
             finans && (
               <p class="uyari" role="note">
@@ -93,6 +219,17 @@ const finans = FINANS_KATEGORILERI.includes(kategori);
         </footer>
       </div>
     </article>
+
+    {
+      ilgiliYazilar.length > 0 && (
+        <section class="ilgili-yazilar" aria-labelledby="ilgili-baslik">
+          <div class="bolum-bas">
+            <h2 id="ilgili-baslik">İlgili yazılar</h2>
+          </div>
+          <YaziListesi yazilar={ilgiliYazilar} gorunum="kart" seviye={3} />
+        </section>
+      )
+    }
 
     {
       (onceki || sonraki) && (
@@ -112,5 +249,23 @@ const finans = FINANS_KATEGORILERI.includes(kategori);
         </nav>
       )
     }
+
+    <Yorumlar />
   </div>
+
+  <button id="yukari-cik" class="yukari-cik" type="button" aria-label="Sayfanın başına dön" hidden>
+    <ArrowUp size={14} stroke-width={2} aria-hidden="true" />
+    <span>Yukarı</span>
+  </button>
+
+  <script>
+    import { okumaKur } from '../../lib/okuma';
+
+    const w = window as Window & { __atolyeYaziScript?: boolean };
+    if (!w.__atolyeYaziScript) {
+      w.__atolyeYaziScript = true;
+      document.addEventListener('astro:page-load', okumaKur);
+    }
+    okumaKur();
+  </script>
 </Base>

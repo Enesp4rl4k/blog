@@ -1,0 +1,225 @@
+---
+import { Search } from '@lucide/astro';
+import { yol } from '../lib/icerik';
+
+const oneriler = ['Sharpe', 'Cadastrum', 'MCP', 'LangGraph', 'Esham'];
+---
+
+<dialog
+  id="arama-penceresi"
+  class="arama-dialog"
+  aria-labelledby="arama-baslik"
+  data-indeks={yol('/arama-indeksi.json')}
+  data-ara-sayfa={yol('/ara/')}
+>
+  <div class="arama-kutu">
+    <h2 id="arama-baslik" class="sr-only">Site içi arama</h2>
+    <div class="arama-giris-satir">
+      <Search class="arama-simge" size={18} stroke-width={1.85} aria-hidden="true" />
+      <input
+        id="arama-girdi"
+        class="arama-girdi"
+        type="search"
+        placeholder="Yazı, proje veya etiket ara…"
+        autocomplete="off"
+        spellcheck="false"
+        aria-label="Yazı, proje veya etiket ara"
+      />
+      <button id="arama-kapat" class="arama-kapat" type="button" aria-label="Aramayı kapat">
+        <kbd>Esc</kbd>
+      </button>
+    </div>
+
+    <div class="arama-durum-satir">
+      <div class="arama-durum" id="arama-durum" role="status" aria-live="polite">
+        Yazmaya başlayın…
+      </div>
+      <div class="arama-oneriler" aria-label="Hızlı aramalar">
+        {
+          oneriler.map((terim) => (
+            <button type="button" class="arama-oneri" data-oneri={terim}>
+              {terim}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <ul id="arama-sonuclar" class="arama-sonuclar" role="listbox" aria-label="Arama sonuçları"></ul>
+
+    <div class="arama-alt">
+      <span class="arama-ipucu">
+        <kbd>↑</kbd><kbd>↓</kbd> gezin · <kbd>Enter</kbd> aç · <kbd>Esc</kbd> kapat
+      </span>
+      <a id="arama-tum-bag" class="ciz" href={yol('/ara/')}>Tüm sonuçlar</a>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { indeksYukle, araKayitlarda, sonucOgesiOlustur, type AramaKaydi } from '../lib/arama';
+
+  let kayitlar: AramaKaydi[] | null = null;
+  let aktifIndex = -1;
+
+  function elemanlariAl() {
+    const dialog = document.getElementById('arama-penceresi') as HTMLDialogElement | null;
+    const girdi = document.getElementById('arama-girdi') as HTMLInputElement | null;
+    const kapatDugme = document.getElementById('arama-kapat') as HTMLButtonElement | null;
+    const durum = document.getElementById('arama-durum') as HTMLDivElement | null;
+    const liste = document.getElementById('arama-sonuclar') as HTMLUListElement | null;
+    const tumBag = document.getElementById('arama-tum-bag') as HTMLAnchorElement | null;
+    return { dialog, girdi, kapatDugme, durum, liste, tumBag };
+  }
+
+  function aktifGuncelle(liste: HTMLUListElement, yeniIndex: number) {
+    const ogeler = liste.querySelectorAll<HTMLLIElement>('li.arama-sonuc');
+    if (ogeler.length === 0) {
+      aktifIndex = -1;
+      return;
+    }
+    aktifIndex = ((yeniIndex % ogeler.length) + ogeler.length) % ogeler.length;
+    ogeler.forEach((el, i) => {
+      if (i === aktifIndex) {
+        el.dataset.aktif = 'true';
+        el.scrollIntoView({ block: 'nearest' });
+      } else {
+        delete el.dataset.aktif;
+      }
+    });
+  }
+
+  function sonuclariCiz(sorgu: string) {
+    const { girdi, durum, liste, tumBag } = elemanlariAl();
+    if (!kayitlar || !durum || !liste) return;
+
+    const eslesenler = araKayitlarda(kayitlar, sorgu).slice(0, 8);
+    liste.replaceChildren();
+    aktifIndex = -1;
+
+    const araSayfa = document.getElementById('arama-penceresi')?.dataset.araSayfa || '/ara/';
+    if (tumBag) {
+      tumBag.href = sorgu.trim() ? `${araSayfa}?q=${encodeURIComponent(sorgu.trim())}` : araSayfa;
+    }
+
+    if (eslesenler.length === 0) {
+      durum.textContent = `“${sorgu.trim()}” için sonuç bulunamadı.`;
+      return;
+    }
+
+    durum.textContent = sorgu.trim()
+      ? `${eslesenler.length} sonuç gösteriliyor`
+      : `Son içerikler (${kayitlar.length} kayıt)`;
+
+    eslesenler.forEach((kayit, i) => {
+      liste.appendChild(sonucOgesiOlustur(kayit, i === 0));
+    });
+    aktifIndex = 0;
+
+    if (girdi && girdi.value !== sorgu) girdi.value = sorgu;
+  }
+
+  async function ac() {
+    const { dialog, girdi, durum } = elemanlariAl();
+    if (!dialog || !girdi || !durum || dialog.open) return;
+
+    const indeksUrl = dialog.dataset.indeks || '/arama-indeksi.json';
+    dialog.showModal();
+    girdi.focus();
+    girdi.select();
+
+    if (!kayitlar) {
+      durum.textContent = 'İndeks yükleniyor…';
+      try {
+        kayitlar = await indeksYukle(indeksUrl);
+        sonuclariCiz(girdi.value);
+      } catch {
+        durum.textContent = 'Arama indeksi yüklenemedi.';
+      }
+    } else {
+      sonuclariCiz(girdi.value);
+    }
+  }
+
+  function kapat() {
+    const { dialog } = elemanlariAl();
+    if (dialog?.open) dialog.close();
+  }
+
+  function aramaBagla() {
+    const { dialog, girdi, kapatDugme, liste } = elemanlariAl();
+    if (!dialog || !girdi || !kapatDugme || !liste || dialog.dataset.bagli) return;
+    dialog.dataset.bagli = '1';
+
+    kapatDugme.addEventListener('click', kapat);
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) kapat();
+    });
+
+    girdi.addEventListener('input', () => {
+      sonuclariCiz(girdi.value);
+    });
+
+    girdi.addEventListener('keydown', (e) => {
+      const ogeler = liste.querySelectorAll<HTMLLIElement>('li.arama-sonuc');
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        aktifGuncelle(liste, aktifIndex + 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        aktifGuncelle(liste, aktifIndex - 1);
+      } else if (e.key === 'Enter' && ogeler.length > 0) {
+        const hedef = ogeler[Math.max(0, aktifIndex)]?.querySelector<HTMLAnchorElement>('a');
+        if (hedef) {
+          e.preventDefault();
+          kapat();
+          hedef.click();
+        }
+      }
+    });
+
+    dialog.querySelectorAll<HTMLButtonElement>('.arama-oneri').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        girdi.value = btn.dataset.oneri || '';
+        girdi.focus();
+        sonuclariCiz(girdi.value);
+      });
+    });
+  }
+
+  const w = window as Window & { __atolyeAramaKlavye?: boolean };
+  if (!w.__atolyeAramaKlavye) {
+    w.__atolyeAramaKlavye = true;
+    document.addEventListener('click', (e) => {
+      const hedef = e.target;
+      if (!(hedef instanceof Element)) return;
+      if (hedef.closest('#arama-dugmesi')) {
+        void ac();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      const { dialog } = elemanlariAl();
+      if (!dialog) return;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (dialog.open) kapat();
+        else void ac();
+        return;
+      }
+
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !dialog.open) {
+        const aktif = document.activeElement as HTMLElement | null;
+        const etiket = aktif?.tagName.toLowerCase();
+        if (etiket === 'input' || etiket === 'textarea' || etiket === 'select' || aktif?.isContentEditable) {
+          return;
+        }
+        e.preventDefault();
+        void ac();
+      }
+    });
+    document.addEventListener('astro:page-load', aramaBagla);
+  }
+
+  aramaBagla();
+</script>

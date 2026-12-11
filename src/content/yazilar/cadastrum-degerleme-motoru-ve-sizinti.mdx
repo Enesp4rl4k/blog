@@ -1,0 +1,71 @@
+---
+baslik: "Arsa değerleme motorunda sızıntı, çarpan patlaması ve tek kaynak sorunu"
+ozet: "Cadastrum fiyat motorunu gerçek ilan verisiyle geriye dönük test ederken karşılaştığım üç yapısal hata: kontrolsüz çarpan birikimi, üç ayrı kopyadan doğan fiyat farkı ve çapraz portal ikiz sızıntısı."
+tarih: 2026-12-11
+kategori: degerleme
+etiketler: ["değerleme", "veri kalitesi", "backtest", "kalibrasyon", "cadastrum"]
+proje: cadastrum
+taslak: false
+---
+
+import BarChart from '../../components/BarChart.astro';
+import NotKutusu from '../../components/NotKutusu.astro';
+
+Konut değerlemek görece kolaydır; aynı sokakta benzer yaşta ve metrekarede daireler bulunur. Arsa ve tarla değerlemek ise bambaşka bir problem: aynı mahalledeki iki komşu parselin biri imarlı arsa, diğeri tarla ya da sit alanı çıkabilir; ilan sayısı seyrektir ve ilan fiyatları gerçek satış fiyatını gürültülü yansıtır.
+
+[Cadastrum](../../projeler/cadastrum/) için fiyat motorunu geliştirirken mahalle taban fiyatını, emsal ilanları ve çevresel sinyalleri birleştiren bir yapı kurdum. Motoru gerçek ilan verisi üzerinde `npm run backtest:real` ile sınamaya başladığımda tahmin hatasından çok daha öğretici **üç yapısal hata** yakaladım.
+
+## 1. Çarpan patlaması ve ölçülmemiş 2,5× kuralı
+
+Fiyat motoru parselin niteliği, eğimi, yola cephesi, köy içi konumu ve ilçe yoğunluğu gibi 12'den fazla sinyali taban fiyat üstüne çarpan olarak uyguluyor. İlk sürümde her çarpan kendi içinde makul görünüyordu. Fakat birden fazla olumlu özellik aynı parselde birleştiğinde etkileşim patlıyordu:
+
+$$1{,}04 \times 1{,}05 \times 1{,}30 \times 1{,}30 \times 1{,}04 \approx 1{,}93$$
+
+Sadece birkaç olumlu koşulun yan yana gelmesi fiyatı neredeyse iki katına çıkarıyordu. Bunu çözmek için tüm çarpanları I/O bağımsız saf fonksiyonlar olarak `carpan-zinciri.ts` dosyasına ayırdım ve toplam sapmayı **`CARPAN_CAP` ile `[0,40, 1,60]` (`±%60`) bandına kilitledim**; sınır devreye girdiğinde kesinti ayrıca loglanıyor.
+
+Daha kritik bir hata ise nitelik tablosunda saklanıyordu. "Mesken / Bina" niteliği taşıyan parseller kodda **"yapı var" gerekçesiyle 2,5× çarpan** alıyordu. Ölçüm yaptığımda şunu gördüm: backtest veri setindeki parseller yalnızca arsa/tarla niteliğindeydi ve korpusta konut ilanı sayısı sıfırdı. Yani 2,5× çarpanı için hiçbir zaman doğrulama kurulamıyordu; ayrıca bu motor arazi değeri üretiyordu, üstündeki binanın değerini değil.
+
+Ölçümden önce yazdığım karar kuralını uyguladım: **doğrulama kurulamıyorsa çarpan 1,0'a çekilir ve bilgi fiyata değil kullanıcı notuna yazılır**.
+
+<BarChart
+  baslik="Cadastrum taban nitelik çarpanları (carpan-zinciri.ts)"
+  veriler={[
+    { etiket: 'Arsa', deger: 1.0 },
+    { etiket: 'Mesken (arazi)', deger: 1.0 },
+    { etiket: 'Bahçe', deger: 0.7 },
+    { etiket: 'Bağ', deger: 0.55 },
+    { etiket: 'Zeytinlik', deger: 0.4 },
+    { etiket: 'Tarla', deger: 0.25, vurgu: true },
+  ]}
+  birim="×"
+  kaynak="NITELIK_CARPANI_TABLOSU değerleri. Mesken/Bina niteliği doğrulanamayan 2,5× çarpanından 1,0× arazi tabanına çekildi."
+/>
+
+## 2. Aynı mahalle için üç farklı fiyat
+
+20 Kasım 2026 denetiminde çok somut bir tutarsızlıkla karşılaştım: **Diyarbakır/Kulp tarla** için web sitesinde **2.031 TL/m²**, Chrome eklentisinde ise **73 TL/m²** görünüyordu. Sebebi basitti:
+
+- Mağazadaki eklenti 3 Kasım tarihli paketi,
+- Depodaki eklenti kodu 18 Kasım tarihli tabloyu,
+- Cloudflare D1 veritabanı ise 29 Ağustos tarihli eski tohumu okuyordu.
+
+Üç yüzey ayrı elle adımlarla güncelleniyor ve kopyaları karşılaştıran hiçbir denetim çalışmıyordu.
+
+Çözüm için tek yetkili kaynak olarak `mahalle-baseline.ts` tablosunu belirledim. Her güncellemede yaklaşık 200 bin satırı baştan silip yazmak (yaklaşık 600 bin D1 yazma işlemi) yerine yalnızca değişen satırları işleyen fark senkronunu (`baseline-d1-fark.mjs`) kurdum. Üstüne iki güvenlik kilidi ekledim:
+
+- Değişim oranı yüzde 35'i aşarsa `--buyuk-degisim` bayrağı verilmeden D1'e yazılmaz (bozuk bir üretici veritabanının yarısını silemesin diye).
+- `pipeline-health` her gün D1'den satır sayısı (`COUNT(*)`) ve toplam fiyat tutarını (`SUM(tlm2)`) hesaplayıp KV'deki beklenen özetle karşılaştırır; özet 48 saatten eskiyse ya da toplamlar uyuşmuyorsa alarm verir.
+
+## 3. Çapraz portal ikiz sızıntısı: yüzde 11,6
+
+Üçüncü hata doğrudan ölçüm kalitesini bozuyordu. Backtest eğitim tablosuna Emlakjet'in yanına Hepsiemlak ilanlarını da eklediğimde, bölme işlemi ilan numarasının hash değerine göre yapılıyordu. Sorun şu: aynı arsa çoğu zaman her iki sitede birden ilana çıkıyor, ilan numaraları farklı olduğu için **ikiz ilanlardan biri eğitim setine, diğeri test setine düşüyordu**.
+
+20 Kasım ölçümünde bunun boyutunu saydım: Emlakjet test ilanlarının **yüzde 11,6'sının** Hepsiemlak eğitim setinde aynı ilçede, metrekare olarak `±%1` ve birim fiyat olarak `±%2` bandında bir ikizi vardı. Yani modelin hata metriği yapay olarak iyileşmiş görünüyordu. Eğitim kipinde bu ikizleri ayıklayan bir süzgeç ekleyerek sızıntıyı kapattım (üretim tablosunu etkilemeden).
+
+## Kalibrasyon ve bugünkü sınırlar
+
+Fiyat bandı için elle seçilmiş yüzdeler yerine ayrılmış test setindeki gerçek hata dağılımından aralık türetiyorum. Yine de tablo dürüstlüğünü koruyalım: bugün arsa segmentinde yüzde 50'lik güven aralığı bile tahminin kabaca **0,79 ile 1,70 katı** arasında geniş bir bantta duruyor. Bazı ilçelerde yeterli emsal ilan yok, gerçek satış fiyatı geri bildirimleri de henüz istatistiksel anlamlılık üretecek sayıda birikmiş değil.
+
+<NotKutusu tur="uyari" baslik="Araç ne verir, ne vermez">
+  Cadastrum bir ekspertiz raporu üretmez ve al/sat kararı vermez. Amacı dağınık parsel, imar, risk ve emsal bilgisini tek yerde toplamak, kaynağı göstermek ve verisi olmayan alanı "olumlu" gibi sunmadan bilinmeyen olarak işaretlemektir.
+</NotKutusu>

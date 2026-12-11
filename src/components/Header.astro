@@ -1,21 +1,28 @@
 ---
+import { Search, Sun, Moon } from '@lucide/astro';
 import { SITE, MENU } from '../site';
 import { yol } from '../lib/icerik';
 
 const simdiki = Astro.url.pathname.replace(/\/?$/, '/');
 const konuYolu = yol('/konu/');
+const etiketYolu = yol('/etiket/');
 
 // Bir menü öğesi, kendi sayfasında ve alt sayfalarında etkin sayılır.
 function etkinMi(hedef: string): boolean {
   const h = yol(hedef);
   if (simdiki.startsWith(h)) return true;
-  return hedef === '/yazilar/' && simdiki.startsWith(konuYolu);
+  if (hedef === '/yazilar/' && simdiki.startsWith(konuYolu)) return true;
+  if (hedef === '/etiket/' && simdiki.startsWith(etiketYolu)) return true;
+  return false;
 }
 ---
 
 <header class="ust">
   <div class="wrap ust-ic">
-    <a class="marka" href={yol('/')} aria-label={`${SITE.ad} — ana sayfa`}>{SITE.ad}</a>
+    <a class="marka" href={yol('/')} aria-label={`${SITE.ad} — ana sayfa`}>
+      <span class="marka-rozet" aria-hidden="true">A</span>
+      <span>{SITE.ad}</span>
+    </a>
     <div class="ust-sag">
       <nav class="menu" aria-label="Ana menü">
         <ul>
@@ -34,15 +41,23 @@ function etkinMi(hedef: string): boolean {
           }
         </ul>
       </nav>
-      <button class="tema" type="button" id="tema-dugmesi" aria-label="Koyu tema" aria-pressed="false" title="Koyu tema">
-        <svg class="gunes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4"></circle>
-          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"></path>
-        </svg>
-        <svg class="ay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"></path>
-        </svg>
-      </button>
+      <div class="ust-eylemler">
+        <button
+          class="arama-hap"
+          type="button"
+          id="arama-dugmesi"
+          aria-label="Site içi arama (Ctrl+K)"
+          title="Ara (Ctrl+K)"
+        >
+          <Search size={15} stroke-width={1.9} aria-hidden="true" />
+          <span class="arama-hap-metin">Ara…</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+        <button class="tema" type="button" id="tema-dugmesi" aria-label="Koyu tema" aria-pressed="false" title="Tema değiştir">
+          <Sun class="gunes" size={17} stroke-width={1.8} aria-hidden="true" />
+          <Moon class="ay" size={17} stroke-width={1.8} aria-hidden="true" />
+        </button>
+      </div>
     </div>
   </div>
 </header>
@@ -50,8 +65,6 @@ function etkinMi(hedef: string): boolean {
 <script is:inline>
   (function () {
     var kok = document.documentElement;
-    var dugme = document.getElementById('tema-dugmesi');
-    if (!dugme) return;
     var ortam = window.matchMedia('(prefers-color-scheme: dark)');
 
     function koyuMu() {
@@ -60,19 +73,31 @@ function etkinMi(hedef: string): boolean {
     }
 
     function yansit() {
-      dugme.setAttribute('aria-pressed', koyuMu() ? 'true' : 'false');
+      var dugme = document.getElementById('tema-dugmesi');
+      if (!dugme) return;
+      var koyu = koyuMu();
+      dugme.setAttribute('aria-pressed', koyu ? 'true' : 'false');
+      dugme.setAttribute('aria-label', koyu ? 'Açık tema' : 'Koyu tema');
     }
 
-    dugme.addEventListener('click', function () {
-      var yeni = koyuMu() ? 'light' : 'dark';
-      kok.setAttribute('data-theme', yeni);
-      try {
-        localStorage.setItem('tema', yeni);
-      } catch (e) {}
-      yansit();
-    });
-
-    if (ortam.addEventListener) ortam.addEventListener('change', yansit);
+    if (!window.__atolyeHeaderDinleyici) {
+      window.__atolyeHeaderDinleyici = true;
+      document.addEventListener('click', function (e) {
+        var hedef = e.target;
+        if (!(hedef instanceof Element)) return;
+        var dugme = hedef.closest('#tema-dugmesi');
+        if (!dugme) return;
+        var yeni = koyuMu() ? 'light' : 'dark';
+        kok.setAttribute('data-theme', yeni);
+        try {
+          localStorage.setItem('tema', yeni);
+        } catch (err) {}
+        yansit();
+      });
+      if (ortam.addEventListener) ortam.addEventListener('change', yansit);
+      document.addEventListener('astro:after-swap', yansit);
+      document.addEventListener('astro:page-load', yansit);
+    }
     yansit();
   })();
 </script>

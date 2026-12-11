@@ -1,0 +1,261 @@
+---
+// Derleme anında çizilen, JavaScript'siz yatay sütun grafik (pozitif ve negatif değer destekli).
+interface VeriNoktasi {
+  etiket: string;
+  deger: number;
+  vurgu?: boolean;
+}
+
+interface Props {
+  baslik: string;
+  veriler: VeriNoktasi[];
+  birim?: string;
+  kaynak?: string;
+}
+
+const { baslik, veriler, birim = '', kaynak } = Astro.props;
+
+if (!Array.isArray(veriler) || veriler.length < 1) {
+  throw new Error(`BarChart ("${baslik}"): en az 1 veri noktası verilmeli.`);
+}
+for (const item of veriler) {
+  if (typeof item.deger !== 'number' || !Number.isFinite(item.deger)) {
+    throw new Error(`BarChart ("${baslik}"): "${item.etiket}" için geçerli bir sayı bekleniyor.`);
+  }
+}
+
+const hamDegerler = veriler.map((v) => v.deger);
+let enAz = Math.min(0, ...hamDegerler);
+let enCok = Math.max(0, ...hamDegerler);
+if (enAz === enCok) {
+  enAz = 0;
+  enCok = 1;
+}
+
+function yuvarlakAdim(ham: number): number {
+  const us = Math.pow(10, Math.floor(Math.log10(ham)));
+  const oran = ham / us;
+  const carpan = [1, 2, 2.5, 5, 10].find((c) => c >= oran - 1e-9) ?? 10;
+  return carpan * us;
+}
+
+let adim = yuvarlakAdim((enCok - enAz) / 4);
+let altSinir = Math.floor(enAz / adim + 1e-9) * adim;
+let ustSinir = Math.ceil(enCok / adim - 1e-9) * adim;
+while (Math.round((ustSinir - altSinir) / adim) > 5) {
+  adim = yuvarlakAdim(adim * 1.01);
+  altSinir = Math.floor(enAz / adim + 1e-9) * adim;
+  ustSinir = Math.ceil(enCok / adim - 1e-9) * adim;
+}
+const adimSayisi = Math.round((ustSinir - altSinir) / adim);
+const cizgiDegerleri = Array.from({ length: adimSayisi + 1 }, (_, i) => {
+  const v = altSinir + i * adim;
+  return Math.abs(v) < adim * 1e-9 ? 0 : v;
+});
+
+const ondalik = Math.min(6, Math.max(0, -Math.floor(Math.log10(adim) + 1e-9)) + 1);
+const sayiBicimi = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: ondalik });
+const degerBicimi = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
+const birimle = (metin: string) =>
+  !birim ? metin : birim.trim() === '%' ? `%${metin}` : `${metin} ${birim.trim()}`;
+
+const xEksenMetinleri = cizgiDegerleri.map((v) => birimle(sayiBicimi.format(v)));
+const degerMetinleri = veriler.map((v) => birimle(degerBicimi.format(v.deger)));
+
+const enUzunKategori = Math.max(...veriler.map((v) => v.etiket.length));
+const enUzunXEtiket = Math.max(...xEksenMetinleri.map((e) => e.length));
+const negMetinler = veriler.filter((v) => v.deger < 0).map((v) => birimle(degerBicimi.format(v.deger)));
+const pozMetinler = veriler.filter((v) => v.deger >= 0).map((v) => birimle(degerBicimi.format(v.deger)));
+const enUzunNegDeger = negMetinler.length > 0 ? Math.max(...negMetinler.map((s) => s.length)) : 0;
+const enUzunPozDeger = pozMetinler.length > 0 ? Math.max(...pozMetinler.map((s) => s.length)) : 0;
+
+const yuvarla = (v: number) => Math.round(v * 10) / 10;
+const n = veriler.length;
+
+function kur(W: number, fs: number, harfOrani: number, satirCarpani: number) {
+  const harf = fs * harfOrani;
+  const satirY = Math.round(fs * satirCarpani);
+  const barH = Math.round(fs * 1.35);
+  const ust = Math.round(fs * 0.9);
+  const alt = Math.round(fs * 2.6);
+  const H = ust + n * satirY + alt;
+  const taban = ust + n * satirY;
+
+  const etiketSutunG = Math.ceil(Math.min(W * 0.36, enUzunKategori * harf + 8));
+  const negPay = enAz < 0 ? Math.ceil(enUzunNegDeger * harf + 12) : 0;
+  const pozPay = enCok > 0 ? Math.ceil(enUzunPozDeger * harf + 12) : 10;
+
+  const sol = etiketSutunG + 10 + negPay;
+  const sag = pozPay + 8;
+  const cizimG = Math.max(80, W - sol - sag);
+
+  const x = (v: number) => sol + cizimG * ((v - altSinir) / (ustSinir - altSinir));
+  const sifirX = yuvarla(x(0));
+
+  const xCizgileri = cizgiDegerleri.map((v, i) => ({
+    x: yuvarla(x(v)),
+    etiket: xEksenMetinleri[i],
+    sifir: v === 0,
+  }));
+
+  // Çakışmasız X ekseni etiket seçimi: 0 çizgisini koru, sağa ve sola açgözlü süz.
+  const minAralik = enUzunXEtiket * harf + 14;
+  const sifirIdx = xCizgileri.findIndex((c) => c.sifir);
+  const seciliIdx = new Set<number>();
+
+  if (sifirIdx >= 0) {
+    seciliIdx.add(sifirIdx);
+    let sonSag = xCizgileri[sifirIdx].x;
+    for (let i = sifirIdx + 1; i < xCizgileri.length; i++) {
+      if (xCizgileri[i].x - sonSag >= minAralik) {
+        seciliIdx.add(i);
+        sonSag = xCizgileri[i].x;
+      }
+    }
+    let sonSol = xCizgileri[sifirIdx].x;
+    for (let i = sifirIdx - 1; i >= 0; i--) {
+      if (sonSol - xCizgileri[i].x >= minAralik) {
+        seciliIdx.add(i);
+        sonSol = xCizgileri[i].x;
+      }
+    }
+  } else {
+    let sonX = -Infinity;
+    for (let i = 0; i < xCizgileri.length; i++) {
+      if (xCizgileri[i].x - sonX >= minAralik) {
+        seciliIdx.add(i);
+        sonX = xCizgileri[i].x;
+      }
+    }
+  }
+
+  const xEtiketleri = xCizgileri.filter((_, i) => seciliIdx.has(i));
+
+  const sutunlar = veriler.map((item, i) => {
+    const merkezY = yuvarla(ust + satirY * (i + 0.5));
+    const degerX = x(item.deger);
+    const barX = yuvarla(Math.min(degerX, sifirX));
+    const barW = Math.max(2, yuvarla(Math.abs(degerX - sifirX)));
+    const barY = yuvarla(merkezY - barH / 2);
+    const negatif = item.deger < 0;
+
+    return {
+      etiket: item.etiket,
+      degerMetni: degerMetinleri[i],
+      renk: item.vurgu ? 'var(--accent-2)' : 'var(--accent)',
+      barX,
+      barY,
+      barW,
+      barH,
+      merkezY,
+      degerX: negatif ? yuvarla(barX - 6) : yuvarla(barX + barW + 6),
+      degerAnchor: negatif ? 'end' : 'start',
+    };
+  });
+
+  return { W, H, fs, ust, taban: yuvarla(taban), etiketSutunG, xCizgileri, xEtiketleri, sutunlar };
+}
+
+const gorunumler = [
+  { sinif: 'genis', ...kur(640, 13, 0.6, 2.6) },
+  { sinif: 'dar', ...kur(360, 11, 0.58, 2.7) },
+];
+
+const ozet = veriler.map((v, i) => `${v.etiket}: ${degerMetinleri[i]}`).join('; ');
+const erisimMetni = `${baslik}. Yatay sütun grafik. ${ozet}.`;
+---
+
+<figure class="grafik">
+  <figcaption class="grafik-baslik">{baslik}</figcaption>
+  {
+    gorunumler.map((g) => (
+      <svg
+        class={`grafik-svg grafik-${g.sinif}`}
+        viewBox={`0 0 ${g.W} ${g.H}`}
+        role="img"
+        aria-label={erisimMetni}
+        font-size={g.fs}
+      >
+        <g class="izgara">
+          {g.xCizgileri.map((c) => (
+            <line class={c.sifir ? 'sifir' : undefined} x1={c.x} x2={c.x} y1={g.ust} y2={g.taban} />
+          ))}
+        </g>
+        <g class="x-ekseni">
+          {g.xEtiketleri.map((c) => (
+            <text class="deger" x={c.x} y={g.taban + g.fs * 1.65} text-anchor="middle">
+              {c.etiket}
+            </text>
+          ))}
+        </g>
+        {g.sutunlar.map((s) => (
+          <g class="sutun">
+            <text class="kategori-etiket" x={g.etiketSutunG} y={s.merkezY} dy="0.35em" text-anchor="end">
+              {s.etiket}
+            </text>
+            <rect x={s.barX} y={s.barY} width={s.barW} height={s.barH} rx="2" fill={s.renk} />
+            <text
+              class="deger sutun-deger"
+              x={s.degerX}
+              y={s.merkezY}
+              dy="0.35em"
+              text-anchor={s.degerAnchor}
+            >
+              {s.degerMetni}
+            </text>
+          </g>
+        ))}
+      </svg>
+    ))
+  }
+  {kaynak && <p class="grafik-kaynak">{kaynak}</p>}
+</figure>
+
+<style>
+  .grafik-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .grafik-dar {
+    display: none;
+  }
+
+  @container (max-width: 540px) {
+    .grafik-genis {
+      display: none;
+    }
+    .grafik-dar {
+      display: block;
+    }
+  }
+
+  .izgara line {
+    stroke: var(--line);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+  }
+
+  .izgara line.sifir {
+    stroke: var(--ink-2);
+  }
+
+  .deger {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    fill: var(--ink-2);
+  }
+
+  .kategori-etiket {
+    font-family: var(--sans);
+    font-weight: 500;
+    fill: var(--ink);
+  }
+
+  .sutun-deger {
+    fill: var(--ink);
+    font-size: 0.88em;
+  }
+</style>

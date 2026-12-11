@@ -2,8 +2,9 @@
 import 'katex/dist/katex.min.css';
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import { DURUMLAR } from '../../site';
-import { projeleriGetir, yol, type Proje } from '../../lib/icerik';
+import YaziListesi from '../../components/YaziListesi.astro';
+import { SITE, DURUMLAR } from '../../site';
+import { projeleriGetir, projeyeGoreYazilar, yol, type Proje } from '../../lib/icerik';
 
 export async function getStaticPaths() {
   const projeler = await projeleriGetir();
@@ -16,14 +17,36 @@ interface Props {
 
 const { proje } = Astro.props;
 const { ad, ozet, durum, teknolojiler, repo, demo } = proje.data;
-const { Content } = await render(proje);
+const [{ Content }, ilgiliYazilar] = await Promise.all([
+  render(proje),
+  projeyeGoreYazilar(proje.id),
+]);
+
+const tamUrl = Astro.site ? new URL(yol(`/projeler/${proje.id}/`), Astro.site).href : undefined;
+const yapiVerisi = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareSourceCode',
+  name: ad,
+  description: ozet,
+  ...(teknolojiler.length > 0 ? { programmingLanguage: teknolojiler } : {}),
+  ...(repo ? { codeRepository: repo } : {}),
+  ...(tamUrl ? { url: tamUrl } : {}),
+  author: {
+    '@type': 'Person',
+    name: SITE.yazar || SITE.ad,
+    ...(SITE.github ? { url: SITE.github } : {}),
+  },
+};
 ---
 
-<Base baslik={ad} aciklama={ozet}>
+<Base baslik={ad} aciklama={ozet} yapiVerisi={yapiVerisi}>
   <div class="wrap">
     <article class="yazi">
       <header class="yazi-bas">
-        <a class="etiket" href={yol('/projeler/')}>Proje</a>
+        <div class="yazi-bas-ust">
+          <a class="kategori-hap" href={yol('/projeler/')}>Proje</a>
+          <span class="durum" data-durum={durum}>{DURUMLAR[durum]}</span>
+        </div>
         <h1>{ad}</h1>
         <p class="giris">{ozet}</p>
       </header>
@@ -53,12 +76,12 @@ const { Content } = await render(proje);
               <dt>Bağlantılar</dt>
               <dd class="baglar">
                 {repo && (
-                  <a href={repo} rel="noopener">
+                  <a href={repo} rel="noopener noreferrer">
                     Kaynak kod
                   </a>
                 )}
                 {demo && (
-                  <a href={demo} rel="noopener">
+                  <a href={demo} rel="noopener noreferrer">
                     Canlı demo
                   </a>
                 )}
@@ -75,6 +98,17 @@ const { Content } = await render(proje);
       </div>
     </article>
 
+    {
+      ilgiliYazilar.length > 0 && (
+        <section class="ilgili-yazilar" aria-labelledby="proje-yazilari">
+          <div class="bolum-bas">
+            <h2 id="proje-yazilari">İlgili yazılar</h2>
+          </div>
+          <YaziListesi yazilar={ilgiliYazilar} seviye={3} />
+        </section>
+      )
+    }
+
     <nav class="komsular" aria-label="Proje gezinme">
       <a href={yol('/projeler/')}>
         <span class="etiket">← Geri</span>
@@ -82,4 +116,20 @@ const { Content } = await render(proje);
       </a>
     </nav>
   </div>
+
+  <script>
+    import { kodKopyalamaKur, baslikBaglariKur } from '../../lib/okuma';
+
+    function projeDetayKur() {
+      kodKopyalamaKur();
+      baslikBaglariKur();
+    }
+
+    const w = window as Window & { __atolyeProjeDetayScript?: boolean };
+    if (!w.__atolyeProjeDetayScript) {
+      w.__atolyeProjeDetayScript = true;
+      document.addEventListener('astro:page-load', projeDetayKur);
+    }
+    projeDetayKur();
+  </script>
 </Base>

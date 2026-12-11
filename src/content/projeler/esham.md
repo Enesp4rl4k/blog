@@ -3,6 +3,7 @@ ad: "Esham"
 ozet: "BIST, KAP bildirimleri, VİOP ve makro verileri her gün otomatik işleyip Türkçe piyasa raporları yayınlayan, yatırımcılara yönelik medya aracı."
 durum: aktif
 teknolojiler: ["Python", "Gemini API", "Next.js", "React", "Tailwind CSS", "GitHub Actions", "Flask"]
+repo: "https://github.com/Enesp4rl4k/esham"
 sira: 60
 taslak: false
 ---

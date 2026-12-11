@@ -7,24 +7,51 @@ const yil = new Date().getFullYear();
 
 <footer class="alt">
   <div class="wrap">
-    <div class="alt-ic">
-      <p>
-        <span class="alt-ad">{SITE.ad}</span>
-        <span class="alt-yil">© {yil}</span>
-      </p>
-      <ul class="alt-baglar">
-        <li><a href={yol('/rss.xml')}><span class="ciz">RSS</span></a></li>
-        {
-          SITE.github && (
-            <li>
-              <a href={SITE.github} rel="me noopener">
-                <span class="ciz">GitHub</span>
-              </a>
-            </li>
-          )
-        }
-      </ul>
+    <div class="alt-izgara">
+      <div class="alt-kimlik">
+        <div class="alt-bas">
+          <span class="marka-rozet" aria-hidden="true">A</span>
+          <div>
+            <span class="alt-ad">{SITE.ad}</span>
+            {SITE.yazar && <span class="alt-yazar">· {SITE.yazar}</span>}
+          </div>
+        </div>
+        <p class="alt-ozet">{SITE.aciklama}</p>
+      </div>
+
+      <div class="alt-sutunlar">
+        <div class="alt-sutun">
+          <h2>Keşfet</h2>
+          <ul>
+            <li><a href={yol('/yazilar/')}>Yazılar</a></li>
+            <li><a href={yol('/projeler/')}>Projeler</a></li>
+            <li><a href={yol('/etiket/')}>Etiketler</a></li>
+            <li><a href={yol('/ara/')}>Site içi arama</a></li>
+            <li><a href={yol('/hakkinda/')}>Hakkında</a></li>
+          </ul>
+        </div>
+        <div class="alt-sutun">
+          <h2>Bağlantılar</h2>
+          <ul>
+            {
+              SITE.github && (
+                <li>
+                  <a href={SITE.github} rel="me noopener noreferrer" target="_blank">
+                    GitHub
+                  </a>
+                </li>
+              )
+            }
+            <li><a href={yol('/rss.xml')}>RSS Akışı</a></li>
+            <li><a href={yol('/sitemap-index.xml')}>Site haritası</a></li>
+          </ul>
+        </div>
+      </div>
     </div>
-    <p class="alt-uyari">{YASAL_UYARI}</p>
+
+    <div class="alt-taban">
+      <p>© {yil} {SITE.yazar || SITE.ad}</p>
+      <p class="alt-uyari">{YASAL_UYARI}</p>
+    </div>
   </div>
 </footer>

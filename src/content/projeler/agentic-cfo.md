@@ -3,6 +3,7 @@ ad: "C-Suite"
 ozet: "CFO'su olmayan aile şirketleri için finansal analiz, Türk muhasebe akışı ve onay yapısını bir araya getiren ajan tabanlı yönetim platformu."
 durum: aktif
 teknolojiler: ["Python", "FastAPI", "LangGraph", "Next.js", "TypeScript", "PostgreSQL", "Redis"]
+repo: "https://github.com/Enesp4rl4k/agentic-cfo"
 sira: 40
 taslak: false
 ---

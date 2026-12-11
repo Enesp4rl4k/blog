@@ -1,6 +1,7 @@
 ---
+import { ArrowUpRight, Clock } from '@lucide/astro';
 import { KATEGORILER } from '../site';
-import { yol, tarihYaz, type Yazi } from '../lib/icerik';
+import { yol, tarihYaz, okumaSuresi, type Yazi } from '../lib/icerik';
 
 interface Props {
   yazilar: Yazi[];
@@ -8,15 +9,68 @@ interface Props {
   seviye?: 2 | 3;
   kategoriGoster?: boolean;
   bosMetin?: string;
+  gorunum?: 'kart' | 'satir';
 }
 
-const { yazilar, seviye = 3, kategoriGoster = true, bosMetin = 'Henüz yayınlanmış yazı yok.' } = Astro.props;
+const {
+  yazilar,
+  seviye = 3,
+  kategoriGoster = true,
+  bosMetin = 'Henüz yayınlanmış yazı yok.',
+  gorunum = 'kart',
+} = Astro.props;
 const Baslik = `h${seviye}` as 'h2' | 'h3';
 ---
 
 {
   yazilar.length === 0 ? (
     <p class="bos">{bosMetin}</p>
+  ) : gorunum === 'kart' ? (
+    <ul class="yazi-izgara">
+      {yazilar.map((yazi) => (
+        <li>
+          <article class="yazi-kart">
+            <div class="yazi-kart-ust">
+              {kategoriGoster ? (
+                <span class="kategori-hap">{KATEGORILER[yazi.data.kategori]}</span>
+              ) : (
+                <span class="etiket">{tarihYaz(yazi.data.tarih)}</span>
+              )}
+              <div class="yazi-kart-meta">
+                {kategoriGoster && (
+                  <time datetime={yazi.data.tarih.toISOString()}>{tarihYaz(yazi.data.tarih)}</time>
+                )}
+                <span class="yazi-kart-sure">
+                  <Clock size={12} stroke-width={2} aria-hidden="true" />
+                  {okumaSuresi(yazi.body)} dk
+                </span>
+                {yazi.data.taslak && <span class="taslak-rozet">Taslak</span>}
+              </div>
+            </div>
+
+            <Baslik class="baslik">
+              <a href={yol(`/yazilar/${yazi.id}/`)}>
+                <span>{yazi.data.baslik}</span>
+                <ArrowUpRight class="kart-ok" size={17} stroke-width={1.9} aria-hidden="true" />
+              </a>
+            </Baslik>
+
+            <p class="ozet">{yazi.data.ozet}</p>
+
+            {yazi.data.etiketler.length > 0 && (
+              <div class="yazi-kart-alt">
+                {yazi.data.etiketler.slice(0, 3).map((e) => (
+                  <span class="etiket-mini">#{e}</span>
+                ))}
+                {yazi.data.etiketler.length > 3 && (
+                  <span class="etiket-mini">+{yazi.data.etiketler.length - 3}</span>
+                )}
+              </div>
+            )}
+          </article>
+        </li>
+      ))}
+    </ul>
   ) : (
     <ol class="yazi-listesi" reversed>
       {yazilar.map((yazi) => (
@@ -26,10 +80,17 @@ const Baslik = `h${seviye}` as 'h2' | 'h3';
               {tarihYaz(yazi.data.tarih)}
             </time>
             {kategoriGoster && (
-              <a class="etiket" href={yol(`/konu/${yazi.data.kategori}/`)}>
+              <a class="kategori-hap" href={yol(`/konu/${yazi.data.kategori}/`)}>
                 {KATEGORILER[yazi.data.kategori]}
               </a>
             )}
+            <span class="yazi-kart-meta">
+              <span class="yazi-kart-sure">
+                <Clock size={12} stroke-width={2} aria-hidden="true" />
+                {okumaSuresi(yazi.body)} dk
+              </span>
+            </span>
+            {yazi.data.taslak && <span class="taslak-rozet">Taslak</span>}
           </div>
           <div class="govde">
             <Baslik class="baslik">

@@ -1,9 +1,12 @@
 ---
 import Base from '../../layouts/Base.astro';
 import ProjeKarti from '../../components/ProjeKarti.astro';
+import { DURUMLAR } from '../../site';
 import { projeleriGetir } from '../../lib/icerik';
 
 const projeler = await projeleriGetir();
+const durumlar = Object.entries(DURUMLAR) as [keyof typeof DURUMLAR, string][];
+const sayi = (d: keyof typeof DURUMLAR) => projeler.filter((p) => p.data.durum === d).length;
 ---
 
 <Base baslik="Projeler" aciklama="Atölye'de yayınlanan yazılım projeleri: ne yaptıkları, durumları ve kullandıkları teknolojiler.">
@@ -14,17 +17,79 @@ const projeler = await projeleriGetir();
     </header>
 
     {
+      projeler.length > 0 && (
+        <nav class="suzgec" aria-label="Proje durumuna göre süz">
+          <ul>
+            <li>
+              <button type="button" data-durum-sec="hepsi" aria-pressed="true">
+                Tümü <span class="sayi">{projeler.length}</span>
+              </button>
+            </li>
+            {durumlar.map(([anahtar, ad]) => (
+              <li>
+                <button type="button" data-durum-sec={anahtar} aria-pressed="false">
+                  {ad} <span class="sayi">{sayi(anahtar)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+
+    <p id="proje-filtre-durum" class="sr-only" role="status" aria-live="polite"></p>
+
+    {
       projeler.length === 0 ? (
         <p class="bos">Henüz yayınlanmış proje yok.</p>
       ) : (
-        <ul class="proje-izgarasi">
+        <ul class="proje-izgarasi" id="proje-izgarasi">
           {projeler.map((proje) => (
-            <li>
+            <li data-proje-durum={proje.data.durum}>
               <ProjeKarti proje={proje} seviye={2} />
             </li>
           ))}
         </ul>
       )
     }
+
+    <p id="proje-filtre-bos" class="bos" hidden>Bu durumda listelenmiş proje yok.</p>
   </div>
+
+  <script>
+    function projeSuzgecKur() {
+      const izgarasi = document.getElementById('proje-izgarasi');
+      if (!izgarasi || izgarasi.dataset.bagli) return;
+      izgarasi.dataset.bagli = '1';
+
+      const dugmeler = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-durum-sec]'));
+      const kartlar = Array.from(izgarasi.querySelectorAll<HTMLLIElement>(':scope > li[data-proje-durum]'));
+      const durumMetni = document.getElementById('proje-filtre-durum');
+      const bosMetin = document.getElementById('proje-filtre-bos') as HTMLParagraphElement | null;
+
+      dugmeler.forEach((dugme) => {
+        dugme.addEventListener('click', () => {
+          const secilen = dugme.dataset.durumSec || 'hepsi';
+          dugmeler.forEach((d) => d.setAttribute('aria-pressed', d === dugme ? 'true' : 'false'));
+
+          let gorunen = 0;
+          kartlar.forEach((li) => {
+            const eslesti = secilen === 'hepsi' || li.dataset.projeDurum === secilen;
+            li.hidden = !eslesti;
+            if (eslesti) gorunen += 1;
+          });
+
+          if (bosMetin) bosMetin.hidden = gorunen > 0;
+          if (durumMetni) durumMetni.textContent = `${gorunen} proje gösteriliyor.`;
+        });
+      });
+    }
+
+    const w = window as Window & { __atolyeProjeListeScript?: boolean };
+    if (!w.__atolyeProjeListeScript) {
+      w.__atolyeProjeListeScript = true;
+      document.addEventListener('astro:page-load', projeSuzgecKur);
+    }
+    projeSuzgecKur();
+  </script>
 </Base>

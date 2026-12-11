@@ -1,36 +1,172 @@
 ---
+import { ArrowRight, Clock, Cpu, TrendingUp, Scale, Terminal, FolderGit2 } from '@lucide/astro';
 import Base from '../layouts/Base.astro';
 import YaziListesi from '../components/YaziListesi.astro';
 import ProjeKarti from '../components/ProjeKarti.astro';
-import { yazilariGetir, projeleriGetir, yol } from '../lib/icerik';
+import { SITE, KATEGORILER, type Kategori } from '../site';
+import { yazilariGetir, projeleriGetir, yol, tarihYaz, okumaSuresi } from '../lib/icerik';
 
-const yazilar = await yazilariGetir();
-const projeler = await projeleriGetir();
-const sonYazilar = yazilar.slice(0, 6);
+const [yazilar, projeler] = await Promise.all([yazilariGetir(), projeleriGetir()]);
+const oneCikan = yazilar.find((y) => y.data.onecikan) ?? yazilar[0] ?? null;
+const digerYazilar = yazilar.filter((y) => y.id !== oneCikan?.id).slice(0, 6);
+const acikKaynakSayisi = projeler.filter((p) => Boolean(p.data.repo)).length;
+
+const projeAdlari = new Map(projeler.map((p) => [p.id, p.data.ad]));
+const yaziSayisi = (k: Kategori) => yazilar.filter((y) => y.data.kategori === k).length;
+const oneCikanProjeAdi = oneCikan?.data.proje ? projeAdlari.get(oneCikan.data.proje) : undefined;
 ---
 
 <Base>
-  <div class="wrap">
-    <header class="kunye-ust">
-      <h1>Kendi yazdığım projeler ve <em>yapay zekâ, quant, şirket değerleme</em> üzerine araştırma notları.</h1>
-      <p class="giris">
-        Atölye kişisel bir blog. Geliştirdiğim yazılımları ve bu üç alanda yaptığım çalışmaları, yöntemi ve
-        hesabıyla birlikte burada yayınlıyorum.
-      </p>
-    </header>
+  <header class="hero">
+    <div class="wrap hero-ic">
+      <div class="hero-rozet">
+        <span class="hero-nokta" aria-hidden="true"></span>
+        <span>Açık araştırma notları ve yazılım atölyesi</span>
+      </div>
 
-    <section class="bolum" aria-labelledby="son-yazilar">
-      <div class="bolum-bas">
-        <h2 id="son-yazilar">Son yazılar</h2>
+      <h1>Kendi yazdığım projeler ve <em>yapay zekâ, quant, değerleme</em> üzerine araştırma notları.</h1>
+
+      <p class="giris">
+        Geliştirdiğim yazılımları, geriye dönük test sonuçlarını ve mimari otopsileri yalnızca parlak sonuçlarıyla
+        değil; yöntemi, varsayımları ve elenen fikirleriyle birlikte burada yayınlıyorum.
+      </p>
+
+      <div class="hero-eylemler">
+        <a class="dugme-birincil" href={yol('/yazilar/')}>
+          <span>Yazıları keşfet</span>
+          <ArrowRight size={16} stroke-width={2} aria-hidden="true" />
+        </a>
+        <a class="dugme-ikincil" href={yol('/projeler/')}>
+          <span>Projeler ({projeler.length})</span>
+        </a>
         {
-          yazilar.length > sonYazilar.length && (
-            <a href={yol('/yazilar/')}>
-              <span class="ciz">Tüm yazılar ({yazilar.length})</span>
+          SITE.github && (
+            <a class="dugme-hayalet" href={SITE.github} target="_blank" rel="me noopener noreferrer">
+              <FolderGit2 size={16} stroke-width={1.85} aria-hidden="true" />
+              <span>GitHub</span>
             </a>
           )
         }
       </div>
-      <YaziListesi yazilar={sonYazilar} seviye={3} />
+
+      <div class="hero-metrikler" aria-label="Atölye özeti">
+        <div class="hero-metrik">
+          <strong>{yazilar.length}</strong>
+          <span>Araştırma yazısı</span>
+        </div>
+        <div class="hero-metrik">
+          <strong>{projeler.length}</strong>
+          <span>Aktif ve deneysel proje</span>
+        </div>
+        <div class="hero-metrik">
+          <strong>{Object.keys(KATEGORILER).length}</strong>
+          <span>Odak alanı</span>
+        </div>
+        <div class="hero-metrik">
+          <strong>{acikKaynakSayisi}</strong>
+          <span>Açık kaynak depo</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    {
+      oneCikan && (
+        <section class="bolum" aria-labelledby="one-cikan-baslik">
+          <div class="bolum-bas">
+            <h2 id="one-cikan-baslik">Öne çıkan son yazı</h2>
+            <a href={yol('/yazilar/')}>
+              <span class="ciz">Tüm arşiv ({yazilar.length})</span>
+              <ArrowRight size={15} stroke-width={2} aria-hidden="true" />
+            </a>
+          </div>
+
+          <article class="one-cikan">
+            <div class="one-cikan-ust">
+              <span class="kategori-hap">{KATEGORILER[oneCikan.data.kategori]}</span>
+              {oneCikanProjeAdi && <span class="etiket">Proje: {oneCikanProjeAdi}</span>}
+              <span class="yazi-kart-meta">
+                <time datetime={oneCikan.data.tarih.toISOString()}>{tarihYaz(oneCikan.data.tarih)}</time>
+                <span>·</span>
+                <span class="yazi-kart-sure">
+                  <Clock size={12} stroke-width={2} aria-hidden="true" />
+                  {okumaSuresi(oneCikan.body)} dk
+                </span>
+              </span>
+            </div>
+
+            <h3>
+              <a href={yol(`/yazilar/${oneCikan.id}/`)}>{oneCikan.data.baslik}</a>
+            </h3>
+
+            <p class="one-cikan-ozet">{oneCikan.data.ozet}</p>
+
+            <div class="one-cikan-alt">
+              <div class="yazi-kart-alt" style="padding-top: 0; margin-top: 0;">
+                {oneCikan.data.etiketler.slice(0, 4).map((e) => (
+                  <span class="etiket-mini">#{e}</span>
+                ))}
+              </div>
+              <span class="one-cikan-oku">
+                Yazıyı oku
+                <ArrowRight size={15} stroke-width={2} aria-hidden="true" />
+              </span>
+            </div>
+          </article>
+        </section>
+      )
+    }
+
+    <section class="bolum" aria-labelledby="odak-alanlari">
+      <div class="bolum-bas">
+        <h2 id="odak-alanlari">Odak alanları</h2>
+        <a href={yol('/etiket/')}>
+          <span class="ciz">Tüm etiketler</span>
+          <ArrowRight size={15} stroke-width={2} aria-hidden="true" />
+        </a>
+      </div>
+      <ul class="konu-kartlari">
+        <li>
+          <a class="konu-kart" href={yol('/konu/yapay-zeka/')}>
+            <span class="konu-ikon" aria-hidden="true"><Cpu size={17} stroke-width={1.9} /></span>
+            <strong>{KATEGORILER['yapay-zeka']}</strong>
+            <span>{yaziSayisi('yapay-zeka')} yazı</span>
+          </a>
+        </li>
+        <li>
+          <a class="konu-kart" href={yol('/konu/quant/')}>
+            <span class="konu-ikon" aria-hidden="true"><TrendingUp size={17} stroke-width={1.9} /></span>
+            <strong>{KATEGORILER['quant']}</strong>
+            <span>{yaziSayisi('quant')} yazı</span>
+          </a>
+        </li>
+        <li>
+          <a class="konu-kart" href={yol('/konu/degerleme/')}>
+            <span class="konu-ikon" aria-hidden="true"><Scale size={17} stroke-width={1.9} /></span>
+            <strong>{KATEGORILER['degerleme']}</strong>
+            <span>{yaziSayisi('degerleme')} yazı</span>
+          </a>
+        </li>
+        <li>
+          <a class="konu-kart" href={yol('/konu/teknoloji/')}>
+            <span class="konu-ikon" aria-hidden="true"><Terminal size={17} stroke-width={1.9} /></span>
+            <strong>{KATEGORILER['teknoloji']}</strong>
+            <span>{yaziSayisi('teknoloji')} yazı</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="bolum" aria-labelledby="son-yazilar">
+      <div class="bolum-bas">
+        <h2 id="son-yazilar">Son yazılar</h2>
+        <a href={yol('/yazilar/')}>
+          <span class="ciz">Tüm yazılar ({yazilar.length})</span>
+          <ArrowRight size={15} stroke-width={2} aria-hidden="true" />
+        </a>
+      </div>
+      <YaziListesi yazilar={digerYazilar} gorunum="kart" seviye={3} />
     </section>
 
     <section class="bolum" aria-labelledby="projeler">
@@ -39,7 +175,8 @@ const sonYazilar = yazilar.slice(0, 6);
         {
           projeler.length > 0 && (
             <a href={yol('/projeler/')}>
-              <span class="ciz">Proje sayfası</span>
+              <span class="ciz">Tüm projeler ({projeler.length})</span>
+              <ArrowRight size={15} stroke-width={2} aria-hidden="true" />
             </a>
           )
         }

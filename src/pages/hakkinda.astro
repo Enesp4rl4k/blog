@@ -1,8 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
 import { SITE, KATEGORILER, YASAL_UYARI } from '../site';
-import { yol } from '../lib/icerik';
+import { yazilariGetir, projeleriGetir, yol } from '../lib/icerik';
 
+const [yazilar, projeler] = await Promise.all([yazilariGetir(), projeleriGetir()]);
 const kategoriler = Object.entries(KATEGORILER);
 ---
 
@@ -10,11 +11,28 @@ const kategoriler = Object.entries(KATEGORILER);
   <div class="wrap">
     <article class="yazi">
       <header class="yazi-bas">
-        <span class="etiket">Hakkında</span>
+        <div class="yazi-bas-ust">
+          <span class="kategori-hap">Hakkında</span>
+        </div>
         <h1>Bu site ne için var?</h1>
       </header>
 
       <div class="yazi-govde">
+        <div class="hakkinda-metrikler" aria-label="Blog özet sayıları">
+          <div class="hero-metrik">
+            <strong>{yazilar.length}</strong>
+            <span>Yayınlanan yazı</span>
+          </div>
+          <div class="hero-metrik">
+            <strong>{projeler.length}</strong>
+            <span>Proje</span>
+          </div>
+          <div class="hero-metrik">
+            <strong>{kategoriler.length}</strong>
+            <span>Konu alanı</span>
+          </div>
+        </div>
+
         <div class="prose">
           <p>
             Atölye benim kişisel blogum. Burada iki şey yayınlıyorum: kendi geliştirdiğim yazılım projeleri ve
@@ -28,12 +46,13 @@ const kategoriler = Object.entries(KATEGORILER);
           <h2>Sitede neler var</h2>
           <ul>
             <li>
-              <a href={yol('/projeler/')}>Projeler</a>: geliştirdiğim yazılımlar; ne yaptıkları, hangi durumda
-              oldukları ve kaynak kodları.
+              <a href={yol('/projeler/')}>Projeler</a> ({projeler.length}): geliştirdiğim yazılımlar; ne yaptıkları,
+              hangi durumda oldukları ve kaynak kodları.
             </li>
             <li>
-              <a href={yol('/yazilar/')}>Yazılar</a>: araştırma notları ve çalışma kayıtları. Konulara göre de
-              okunabilir:
+              <a href={yol('/yazilar/')}>Yazılar</a> ({yazilar.length}): araştırma notları ve çalışma kayıtları.
+              Konulara göre ya da <a href={yol('/etiket/')}>etiketler</a> ve <a href={yol('/ara/')}>site içi arama</a>{' '}
+              üzerinden de okunabilir:
               <ul>
                 {
                   kategoriler.map(([anahtar, ad]) => (
