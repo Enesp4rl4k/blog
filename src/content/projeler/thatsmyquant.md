@@ -28,7 +28,7 @@ Güvenlik tarafında borsa anahtarları repoya konulmuyor; yerel makinede Window
 
 ## Durum ve sıradaki adımlar
 
-Kâğıt işlem hattı, DPAPI başlatıcısı, Prometheus metrikleri ve Windows CI iş akışı çalışıyor. Ön kayıtlı kurallarla çalışan iki temel strateji (`Funding-Long`, `N=200` durdurma kuralı ve 4 saatlik `Pairs-Long`, `N=50`) sabit eşiklerle izleniyor; test ortasında eşik değiştirmek istatistiksel doğrulamayı bozacağı için yasak.
+Kâğıt işlem hattı, DPAPI başlatıcısı, Prometheus metrikleri ve Windows CI iş akışı çalışıyor. Ön kayıtlı kurallarla çalışan, henüz doğrulanmamış iki kâğıt işlem stratejisi (`Funding-Long`, `N=200` durdurma kuralı ve 4 saatlik `Pairs-Long`, `N=50`) sabit eşiklerle izleniyor; test ortasında eşik değiştirmek istatistiksel doğrulamayı bozacağı için yasak.
 
 - EdgeLab'in tek varlıklı yapıcı emir (`maker_fill_test_dow`) dolum oranı testi için `HybridMode` kablolaması tamamlandı; canlıya geçiş kararı bu dolum oranı ölçümüne bağlı.
 - Uzun vadeli kalıcılık için SQLite'tan PostgreSQL'e geçiş belgelenmiş durumda, canlı sermaye öncesi hazırlık denetimleri açık duruyor.

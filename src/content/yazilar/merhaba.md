@@ -28,4 +28,4 @@ Yazıları bir yapay zekâ asistanıyla birlikte hazırlıyorum; taslak, kod ve 
 
 Finansla ilgili yazılar kişisel araştırma ve öğrenme notlarıdır. Hiçbiri yatırım tavsiyesi değildir; buradaki bir hesap, alım ya da satım kararına dayanak olarak görülmemeli.
 
-Formüllerin, kod bloklarının, tabloların ve grafiklerin bu sitede nasıl göründüğünü merak ediyorsan "Yazılarda formül, kod, tablo ve grafik" başlıklı biçim rehberine bakabilirsin.
+Formüllerin, kod bloklarının, tabloların ve grafiklerin bu sitede nasıl göründüğünü merak ediyorsan [biçim rehberine](../bicim-rehberi/) bakabilirsin.

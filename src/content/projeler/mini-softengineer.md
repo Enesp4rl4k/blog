@@ -18,7 +18,7 @@ SENTINEL, küçük bir yerel dil modelini (SLM) tek başına bırakmak yerine s�
 - **Kısıtlı çıktı**: `inference/grammar.py` her durum için GBNF grameri tutuyor; model yalnızca beklenen XML yapısını üretebiliyor. `protocols` altındaki ayrıştırıcı ve Pydantic şemaları bu çıktıyı doğruluyor.
 - **Model katmanı**: `BaseModelEngine` soyut arayüzü sayesinde çekirdek modele bağlı değil. Mevcut uygulama llama.cpp üzerinden çalışıyor ve göreve göre LoRA adaptörü (mimar, hata ayıklayıcı, QA, refactor) değiştirmeyi öngörüyor.
 - **Araçlar**: tree-sitter tabanlı AST ayrıştırıcı, linter, test çalıştırıcı ve unified diff motoru.
-- **Doğrulama katmanları**: `verification` modülündeki ConformalGuard, modelin birden fazla yanıtı arasındaki tutarlılığı ölçüp kalibre edilmiş bir eşiğin üstünde kalırsa yanıt vermekten kaçınıyor ve bir güven sertifikası üretiyor. `finproof` modülü ise finansal işlem izlerini Z3 ile AML/KYC kurallarına karşı denetleyip ihlalde karşı örnek döndürüyor.
+- **Doğrulama katmanları**: `verification` modülündeki ConformalGuard, modelin birden fazla yanıtı arasındaki tutarlılığı ölçüp tutarlılık kalibre edilmiş bir eşiğin altında kalırsa yanıt vermekten kaçınıyor ve bir güven sertifikası üretiyor. `finproof` modülü ise finansal işlem izlerini Z3 ile AML/KYC kurallarına karşı denetleyip ihlalde karşı örnek döndürüyor.
 - **Eğitim hattı**: `data/generator` bir öğretmen modelden akıl yürütme örnekleri damıtıyor; `training` altında SFT eğitimi, LoRA birleştirme ve GGUF dışa aktarma betikleri var.
 
 Temel tasarım kararım şu: modele güvenmek yerine her adımı model dışı bir mekanizmayla sınırlamak ve emin olunmayan durumda çıktı vermek yerine işi insana devretmek.

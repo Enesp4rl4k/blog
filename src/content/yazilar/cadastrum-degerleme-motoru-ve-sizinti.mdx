@@ -19,7 +19,7 @@ Konut değerlemek görece kolaydır; aynı sokakta benzer yaşta ve metrekarede 
 
 Fiyat motoru parselin niteliği, eğimi, yola cephesi, köy içi konumu ve ilçe yoğunluğu gibi 12'den fazla sinyali taban fiyat üstüne çarpan olarak uyguluyor. İlk sürümde her çarpan kendi içinde makul görünüyordu. Fakat birden fazla olumlu özellik aynı parselde birleştiğinde etkileşim patlıyordu:
 
-$$1{,}04 \times 1{,}05 \times 1{,}30 \times 1{,}30 \times 1{,}04 \approx 1{,}93$$
+$$1{,}04 \times 1{,}05 \times 1{,}30 \times 1{,}30 \times 1{,}04 \approx 1{,}92$$
 
 Sadece birkaç olumlu koşulun yan yana gelmesi fiyatı neredeyse iki katına çıkarıyordu. Bunu çözmek için tüm çarpanları I/O bağımsız saf fonksiyonlar olarak `carpan-zinciri.ts` dosyasına ayırdım ve toplam sapmayı **`CARPAN_CAP` ile `[0,40, 1,60]` (`±%60`) bandına kilitledim**; sınır devreye girdiğinde kesinti ayrıca loglanıyor.
 

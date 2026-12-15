@@ -27,10 +27,10 @@ Bu bir başarısızlık ilanı değil, tam tersine eleğin çalıştığının k
 <BarChart
   baslik="Seçili strateji adaylarının Sharpe karşılaştırması (brüt ve net)"
   veriler={[
-    { etiket: 'Funding ZS (Brüt)', deger: 1.04 },
-    { etiket: 'Funding ZS (Net)', deger: -0.60, vurgu: true },
+    { etiket: 'Fonlama z-skoru (brüt)', deger: 1.04 },
+    { etiket: 'Fonlama z-skoru (net)', deger: -0.60, vurgu: true },
     { etiket: 'Q14 Fonlama', deger: 0.63 },
-    { etiket: 'Vol Carry XS', deger: 0.61 },
+    { etiket: 'Kesitsel oynaklık carry', deger: 0.61 },
     { etiket: 'Q6 Gün Etkisi', deger: 0.42 },
     { etiket: 'OI Ayrışma', deger: -0.99, vurgu: true },
   ]}
@@ -53,9 +53,9 @@ Araştırma sürecinde en sık gördüğüm desen şu oldu: ilk keşif aşaması
 
 Kripto varlıklarda son 11 yılda yıllıklandırılmış yaklaşık yüzde 50'lik bir yükselme eğilimi var; rastgele seçilen 14 günlük bir pencerenin ortalama getirisi zaten yaklaşık yüzde $+1{,}5$ seviyesinde. Bu yüzden "long" yönlü bir tetikleyicinin pozitif ortalama getiri üretmesi tek başına hiçbir şey kanıtlamıyor. Dürüst ölçüm, tetik sonrası getirinin rastgele 14 günlük pencere getirisinden anlamlı biçimde yüksek olup olmadığına bakmak zorunda.
 
-İkinci tuzak ise **rejim yoğunlaşması**. `SOL-AVAX` çifti ve `VIX-Panic` gibi iki aday, 5 yıllık kısaltılmış önbellekte tüm doğrulama kapılarından geçmişti. Tam geçmişe uzatıldığı anda gerçeğin başka olduğu görüldü: her iki strateji de kârının neredeyse tamamını tek bir rejimde (2021–2023 ya da 2024 sonrası) üretmiş, diğer rejimlerde nötr veya negatif kalmıştı. Rejimleri birleştiren özet istatistikler bu kırılganlığı gizliyor; dönemleri ayırmak ise hemen ortaya çıkarıyor.
+İkinci tuzak ise **rejim yoğunlaşması**. `SOL-AVAX` çifti ve `VIX-Panic` gibi iki aday, 5 yıllık kısaltılmış önbellekte tüm doğrulama kapılarından geçmişti (o kapılardaki DSR hesabının sonradan şişik çıktığını anladım; yazının sonundaki nota bak). Tam geçmişe uzatıldığı anda gerçeğin başka olduğu görüldü: her iki strateji de kârının neredeyse tamamını tek bir rejimde (2021–2023 ya da 2024 sonrası) üretmiş, diğer rejimlerde nötr veya negatif kalmıştı. Rejimleri birleştiren özet istatistikler bu kırılganlığı gizliyor; dönemleri ayırmak ise hemen ortaya çıkarıyor.
 
-Çoklu test enflasyonu da cabası: Round 35'te 19 çifti birden taradığımda birkaçı standart kapıları geçti. Ancak Bonferroni düzeltmesi uygulayıp eşiği $\alpha = 0{,}05 / 19 \approx 0{,}0026$ seviyesine çektiğimde tek bir çift bile permütasyon testini geçemedi.
+Çoklu test enflasyonu da cabası: 35. turda 19 çifti birden taradığımda birkaçı standart kapıları geçti. Ancak Bonferroni düzeltmesi uygulayıp eşiği $\alpha = 0{,}05 / 19 \approx 0{,}0026$ seviyesine çektiğimde tek bir çift bile permütasyon testini geçemedi.
 
 ## Maliyet duvarı ve yapıcı emir deneyi
 
@@ -68,9 +68,11 @@ Bunu spekülasyonla değil ölçümle karara bağlamak için [ThatsMyQuant](../.
 <MaliyetBasabasAraci />
 
 <NotKutusu tur="varsayim" baslik="Ücretsiz veri sınırı ve kalan tek ayrışan mekanizma">
-  Ücretsiz açık pozisyon ve likidasyon verileri 30–200 günlük geçmişle sınırlı olduğu için birçok mikro yapı hipotezi istatistiksel olarak sınanamıyor. Buna karşılık 17 yıllık ücretsiz Bitcoin işlem ücreti geçmişinde sınanan <strong>Fee-Panic</strong> hipotezi, perakende panik tükenmesini ölçtüğü ve 11 yılda yalnızca $n = 38$ kez tetiklendiği için aşırı uyuma düşmeden ayrı bir mekanizma sınıfında duruyor.
+  Ücretsiz açık pozisyon ve likidasyon verileri 30–200 günlük geçmişle sınırlı olduğu için birçok mikro yapı hipotezi istatistiksel olarak sınanamıyor. Buna karşılık ücretsiz Bitcoin işlem ücreti geçmişinde sınanan <strong>Fee-Panic</strong> hipotezi, perakende panik tükenmesini ölçtüğü ve 11 yılda yalnızca $n = 38$ kez tetiklendiği için aşırı uyuma düşmeden ayrı bir mekanizma sınıfında duruyor.
 </NotKutusu>
 
 ## Çıkarılan metodoloji dersi
 
-21 hipotezden sıfır temiz geçiş çıkması, araştırma hattının bozuk olduğunu değil; tam aksine kendini kandırmaya izin vermediğini gösteriyor. Yaklaşık yüzde 95'lik eleme oranı nicel araştırmada olağan bir tablo. Bundan sonraki aşamada aynı fiyat ve fonlama verisini yeniden kazımak yerine ya yapıcı emir dolum oranını sahada ölçmek ya da mempool, Deribit DVOL ve CFTC COT gibi henüz tüketilmemiş veri sınıflarına yönelmek gerekiyor.
+21 hipotezden sıfır temiz geçiş çıkması, araştırma hattının bozuk olduğunu değil; tam aksine kendini kandırmaya izin vermediğini gösteriyor. 21 aileden 17'sinin doğrudan reddedilmesi, kalan 4'ünün de maliyete takılması nicel araştırmada olağan bir tablo.
+
+> **Düzeltme (6 Aralık 2026):** Bu yazıdaki ara sonuçların bir kısmı, `edgelab` paketindeki birim hatalı DSR fonksiyonlarıyla hesaplanmıştı; o hata DSR'yi şişiriyordu. Reddedilen adaylar için sonuç değişmiyor, şişik bir DSR ile bile geçemediler. "Kapılardan geçti" denen ara sonuçlar ise bu düzeltmeden önceki hesaba dayanıyor. Hatanın ayrıntısı [Strateji testinde kendini kandırmamak](../strateji-testinde-kendini-kandirmamak/) yazısındaki düzeltme notunda. Bundan sonraki aşamada aynı fiyat ve fonlama verisini yeniden kazımak yerine ya yapıcı emir dolum oranını sahada ölçmek ya da mempool, Deribit DVOL ve CFTC COT gibi henüz tüketilmemiş veri sınıflarına yönelmek gerekiyor.

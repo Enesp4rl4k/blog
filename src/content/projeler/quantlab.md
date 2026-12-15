@@ -11,7 +11,7 @@ taslak: false
 
 EdgeLab, kripto sürekli vadeli (perpetual) piyasalarında bir işlem fikrinin gerçekten işe yarayıp yaramadığını sınamak için geliştirdiğim araştırma ve doğrulama altyapısı. Deposunun adı Quantlab, içindeki Python paketi `edgelab`. Çözmeye çalıştığım sorun şu: aynı veride yeterince deneme yapınca şans eseri iyi görünen bir strateji mutlaka çıkar. Bu yüzden araç, fikri koda döküp geriye dönük test etmekle yetinmiyor; sonucu çoklu deneme düzeltmeleri ve maliyet varsayımlarıyla birlikte değerlendirip "kabul" ya da "ret" kararı üretiyor.
 
-Araştırmayı emir iletiminden bilerek ayırdım. EdgeLab yalnızca doğrulanmış sinyal ve sözleşme dosyaları yazıyor; emirleri ayrı bir bot bu dosyaları okuyarak veriyor. İletişim tek yönlü. Bu sayfadaki hiçbir şey yatırım tavsiyesi değildir.
+Araştırmayı emir iletiminden bilerek ayırdım. EdgeLab yalnızca sinyal ve sözleşme dosyaları yazıyor; emirleri ayrı bir bot bu dosyaları okuyarak veriyor. İletişim tek yönlü. Bu sayfadaki hiçbir şey yatırım tavsiyesi değildir.
 
 ## Nasıl çalışıyor
 

@@ -93,6 +93,8 @@ def deflated_sharpe(getiriler, deneme_sayisi, sharpe_std=None):
 
 Makalede $\sigma$, denenen bütün varyantların Sharpe tahminlerinin standart sapmasıdır. Benim araştırma çerçevemdeki sürüm günlük portföy getirileriyle çalışıyor ve $\sigma$ yerine $\sqrt{1/(T-1)}$ kullanıyor; yukarıdaki kodda varsayılan da bu. Bu bir sadeleştirme: varyantların Sharpe'ları birbirinden bu standart hatadan daha fazla ayrışıyorsa eşik olması gerekenden düşük kalır.
 
+> **Düzeltme (6 Aralık 2026):** Bu yazıda anlattığım araştırma çerçevesi doğru birimle çalışıyordu; ama `edgelab` paketindeki iki yardımcı DSR fonksiyonu (`stats/dsr.py` ve `validation.py`) dönemlik Sharpe yerine yıllıklandırılmış Sharpe kullanıyordu. Bu yüzden o fonksiyonlardan geçen sonuçlarda DSR olduğundan yüksek, çoğu zaman 1'e yakın çıkıyordu. 6 Aralık 2026'da ikisini de düzelttim ve hatayı yakalayan bir test ekledim: gerçek Sharpe'ı sıfır olan 100 stratejinin en iyisi artık eşiği geçmiyor. Bu tarihten önceki sonuç dosyalarında o fonksiyonlarla hesaplanmış DSR değerleri güvenilir değil.
+
 ## Ön kayıt: kurallar veriye bakmadan önce yazılır
 
 DSR'nin girdisi deneme sayısıdır, onu da ancak denemeleri yazarak bilebilirim. Her çalışma için koşudan önce `PREREG_` ile başlayan bir dosya açıyorum. Dosya çoğu zaman neyin henüz yapılmadığını söyleyerek başlar: veri indirilmeden, varyantlar çalıştırılmadan önce yazıldığını. Ardından şunlar gelir:
