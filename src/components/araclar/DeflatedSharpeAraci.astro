@@ -1,16 +1,19 @@
 ---
 interface Props {
   baslik?: string;
+  /** Başlık düzeyi; bulunduğu bölümün bir altı olmalı. */
+  seviye?: 2 | 3;
 }
 
-const { baslik = 'Etkileşimli Deflated Sharpe (DSR) hesaplayıcısı' } = Astro.props;
+const { baslik = 'Etkileşimli Deflated Sharpe (DSR) hesaplayıcısı', seviye = 3 } = Astro.props;
+const Baslik = `h${seviye}` as 'h2' | 'h3';
 ---
 
 <section class="arac-kart" data-arac="dsr" aria-label={baslik}>
   <div class="arac-baslik-satir">
     <div>
       <span class="etiket">Nicel doğrulama aracı</span>
-      <h3>{baslik}</h3>
+      <Baslik>{baslik}</Baslik>
     </div>
     <span class="arac-rozet" data-dsr-rozet data-durum="zayif">Hesaplanıyor</span>
   </div>

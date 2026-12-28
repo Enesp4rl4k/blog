@@ -12,7 +12,11 @@ export default defineConfig({
   site,
   base,
   trailingSlash: 'always',
-  integrations: [mdx(), sitemap()],
+  integrations: [
+    mdx(),
+    // noindex olan arama sayfası site haritasına girmez.
+    sitemap({ filter: (adres) => !adres.endsWith('/ara/') }),
+  ],
   markdown: {
     remarkPlugins: [remarkMath],
     rehypePlugins: [rehypeKatex],

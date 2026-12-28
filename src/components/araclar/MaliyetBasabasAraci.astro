@@ -1,16 +1,19 @@
 ---
 interface Props {
   baslik?: string;
+  /** Başlık düzeyi; bulunduğu bölümün bir altı olmalı. */
+  seviye?: 2 | 3;
 }
 
-const { baslik = 'İşlem maliyeti ve Maker–Taker başabaş hesaplayıcısı' } = Astro.props;
+const { baslik = 'İşlem maliyeti ve Maker–Taker başabaş hesaplayıcısı', seviye = 3 } = Astro.props;
+const Baslik = `h${seviye}` as 'h2' | 'h3';
 ---
 
 <section class="arac-kart" data-arac="maliyet" aria-label={baslik}>
   <div class="arac-baslik-satir">
     <div>
       <span class="etiket">Uygulama maliyeti aracı</span>
-      <h3>{baslik}</h3>
+      <Baslik>{baslik}</Baslik>
     </div>
     <span class="arac-rozet" data-mal-rozet data-durum="sinirda">Hesaplanıyor</span>
   </div>
@@ -175,7 +178,9 @@ const { baslik = 'İşlem maliyeti ve Maker–Taker başabaş hesaplayıcısı' 
           yorum.textContent =
             s.gerekenMakerYuzde === null
               ? `Bu döngü sıklığında (%100 yapıcı emirde bile) maliyet brüt avantajı tüketiyor.`
-              : `Mevcut ayarda maliyet yıllık Sharpe'tan ${f2.format(s.maliyetSharpeKaybi)} puan götürüyor; başabaş için en az %${f1.format(s.gerekenMakerYuzde)} maker dolumu gerekiyor.`;
+              : s.gerekenMakerYuzde === 0
+                ? `Mevcut ayarda maliyet yıllık Sharpe'tan ${f2.format(s.maliyetSharpeKaybi)} puan götürüyor; bu maliyetlerle emirlerin tamamı taker olsa bile başabaşın altına düşülmüyor.`
+                : `Mevcut ayarda maliyet yıllık Sharpe'tan ${f2.format(s.maliyetSharpeKaybi)} puan götürüyor; başabaş için en az %${f1.format(s.gerekenMakerYuzde)} maker dolumu gerekiyor.`;
         }
       };
 

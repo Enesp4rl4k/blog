@@ -120,7 +120,7 @@ ozet: "Ne işe yaradığını anlatan kısa açıklama."
 durum: aktif                  # aktif | deneysel | tamamlandi (varsayılan: aktif)
 teknolojiler: [Python, DuckDB]
 repo: "https://github.com/kullanici/proje"   # isteğe bağlı
-demo: "https://ornek.com"                    # isteğe bağlı
+demo: "https://ornek.com"                    # isteğe bağlı; yazılırsa ürün ana sayfada "yayında" diye listelenir
 sira: 10                      # küçük olan önce listelenir (varsayılan: 100)
 taslak: false
 ---

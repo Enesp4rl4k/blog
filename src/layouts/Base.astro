@@ -35,7 +35,8 @@ const {
 } = Astro.props;
 
 const tamBaslik = baslik ? `${baslik} · ${SITE.ad}` : `${SITE.ad} — ${SITE.slogan}`;
-const kanonik = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+// Dizine girmeyen sayfaların (404, arama) kanonik adresi olmaz.
+const kanonik = Astro.site && indeksleme ? new URL(Astro.url.pathname, Astro.site).href : undefined;
 const ogGorselYolu = gorsel.startsWith('http://') || gorsel.startsWith('https://') ? gorsel : yol(gorsel);
 const ogGorsel = Astro.site ? new URL(ogGorselYolu, Astro.site).href : ogGorselYolu;
 const varsayilanOg = gorsel === '/og-default.png' || gorsel.startsWith('/og/');

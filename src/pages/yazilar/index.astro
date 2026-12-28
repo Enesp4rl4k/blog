@@ -9,7 +9,7 @@ const yazilar = await yazilariGetir();
 // Yıllara göre grupla; yazılar zaten yeniden eskiye sıralı.
 const yillar = new Map<number, Yazi[]>();
 for (const yazi of yazilar) {
-  const yil = yazi.data.tarih.getFullYear();
+  const yil = yazi.data.tarih.getUTCFullYear();
   if (!yillar.has(yil)) yillar.set(yil, []);
   yillar.get(yil)!.push(yazi);
 }

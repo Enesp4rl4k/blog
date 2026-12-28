@@ -101,8 +101,11 @@ export function araKayitlarda(
   return puanli.map((x) => x.kayit);
 }
 
-/** Arama sonuç satırı DOM öğesini güvenli şekilde oluşturur. */
-export function sonucOgesiOlustur(kayit: AramaKaydi, aktif = false): HTMLLIElement {
+/**
+ * Arama sonuç satırı DOM öğesini güvenli şekilde oluşturur.
+ * `secenekId` verilirse satır, arama penceresindeki listbox'ın seçeneği olur.
+ */
+export function sonucOgesiOlustur(kayit: AramaKaydi, aktif = false, secenekId?: string): HTMLLIElement {
   const li = document.createElement('li');
   li.className = 'arama-sonuc';
   if (aktif) li.dataset.aktif = 'true';
@@ -110,6 +113,13 @@ export function sonucOgesiOlustur(kayit: AramaKaydi, aktif = false): HTMLLIEleme
   const a = document.createElement('a');
   a.href = kayit.url;
   a.className = 'arama-sonuc-bag';
+
+  if (secenekId) {
+    li.id = secenekId;
+    li.setAttribute('role', 'option');
+    li.setAttribute('aria-selected', String(aktif));
+    a.tabIndex = -1; // odak girdide kalır; satırlar ok tuşlarıyla gezilir
+  }
 
   const ust = document.createElement('div');
   ust.className = 'arama-sonuc-ust';

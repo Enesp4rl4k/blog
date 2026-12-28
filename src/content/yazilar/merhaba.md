@@ -10,7 +10,7 @@ Bu blogu iki şey için açtım: kendi geliştirdiğim projeleri bir yerde topla
 
 ## Burada ne olacak
 
-- **Projeler.** Yazdığım araçlar ve denemeler: ne yaptıkları, nasıl çalıştıkları, hangi aşamada oldukları. Yarım kalanları da yarım olduklarını belirterek koyacağım.
+- **[Projeler](../../projeler/).** Yazdığım araçlar ve denemeler: ne yaptıkları, nasıl çalıştıkları, hangi aşamada oldukları. Yarım kalanları da yarım olduklarını belirterek koyacağım.
 - **Yapay zekâ denemeleri.** Modelleri ve araçları somut işlerde denediğimde neyin işe yaradığını, nerede tökezlediklerini ve bunu nasıl ölçtüğümü yazacağım.
 - **Quant araştırmaları.** Veriyle sınanabilen fikirler: bir hipotez, onu sınayan kod ve çıkan sonuç. Sonuç olumsuzsa onu da yazacağım.
 - **Şirket değerlemeleri.** Tek bir rakamdan çok o rakama nasıl varıldığı: hangi varsayım, hangi model, sonuç hangi girdiye ne kadar duyarlı.

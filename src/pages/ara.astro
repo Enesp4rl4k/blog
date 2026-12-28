@@ -8,7 +8,7 @@ import { yol } from '../lib/icerik';
     <header class="sayfa-bas">
       <span class="etiket">Arama</span>
       <h1>Yazılar ve projeler içinde ara</h1>
-      <p class="giris">Başlık, özet, etiket veya içerik metninde anlık olarak arama yapabilirsiniz. Kısayol: <kbd>Ctrl+K</kbd>.</p>
+      <p class="giris">Başlık, özet, etiket veya içerik metninde anlık olarak arama yapabilirsin. Kısayol: <kbd>Ctrl+K</kbd>.</p>
     </header>
 
     <section id="ara-sayfasi" class="ara-alan" data-indeks={yol('/arama-indeksi.json')}>
@@ -24,7 +24,7 @@ import { yol } from '../lib/icerik';
         />
       </form>
 
-      <div class="suzgec" role="tablist" aria-label="İçerik türüne göre süz">
+      <div class="suzgec" role="group" aria-label="İçerik türüne göre süz">
         <ul>
           <li><button type="button" data-tur="hepsi" aria-pressed="true">Tümü</button></li>
           <li><button type="button" data-tur="yazi" aria-pressed="false">Yazılar</button></li>

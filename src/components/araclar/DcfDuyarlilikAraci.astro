@@ -1,16 +1,19 @@
 ---
 interface Props {
   baslik?: string;
+  /** Başlık düzeyi; bulunduğu bölümün bir altı olmalı. */
+  seviye?: 2 | 3;
 }
 
-const { baslik = 'İndirgenmiş nakit akışı (DCF) ve WACC–g duyarlılık matrisi' } = Astro.props;
+const { baslik = 'İndirgenmiş nakit akışı (DCF) ve WACC–g duyarlılık matrisi', seviye = 3 } = Astro.props;
+const Baslik = `h${seviye}` as 'h2' | 'h3';
 ---
 
 <section class="arac-kart" data-arac="dcf" aria-label={baslik}>
   <div class="arac-baslik-satir">
     <div>
       <span class="etiket">Şirket değerleme aracı</span>
-      <h3>{baslik}</h3>
+      <Baslik>{baslik}</Baslik>
     </div>
     <span class="arac-rozet" data-durum="guclu">Canlı matris</span>
   </div>
@@ -145,10 +148,12 @@ const { baslik = 'İndirgenmiş nakit akışı (DCF) ve WACC–g duyarlılık ma
 
         const headRow = document.createElement('tr');
         const corner = document.createElement('th');
+        corner.scope = 'col';
         corner.textContent = 'r \\ g';
         headRow.appendChild(corner);
         s.gEksen.forEach((gv) => {
           const th = document.createElement('th');
+          th.scope = 'col';
           th.textContent = `%${f1.format(gv)}`;
           headRow.appendChild(th);
         });

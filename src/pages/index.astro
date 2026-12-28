@@ -1,5 +1,5 @@
 ---
-import { ArrowRight, Clock, Cpu, TrendingUp, Scale, Terminal, FolderGit2 } from '@lucide/astro';
+import { ArrowRight, ArrowUpRight, Clock, Cpu, TrendingUp, Scale, Terminal, FolderGit2 } from '@lucide/astro';
 import Base from '../layouts/Base.astro';
 import YaziListesi from '../components/YaziListesi.astro';
 import ProjeKarti from '../components/ProjeKarti.astro';
@@ -9,7 +9,9 @@ import { yazilariGetir, projeleriGetir, yol, tarihYaz, okumaSuresi } from '../li
 const [yazilar, projeler] = await Promise.all([yazilariGetir(), projeleriGetir()]);
 const oneCikan = yazilar.find((y) => y.data.onecikan) ?? yazilar[0] ?? null;
 const digerYazilar = yazilar.filter((y) => y.id !== oneCikan?.id).slice(0, 6);
-const acikKaynakSayisi = projeler.filter((p) => Boolean(p.data.repo)).length;
+const acikDepoSayisi = projeler.filter((p) => Boolean(p.data.repo)).length;
+// "Yayında" sayılan ürün: proje dosyasında canlı adresi (demo) yazılı olan.
+const canliUrunler = projeler.filter((p) => Boolean(p.data.demo));
 
 const projeAdlari = new Map(projeler.map((p) => [p.id, p.data.ad]));
 const yaziSayisi = (k: Kategori) => yazilar.filter((y) => y.data.kategori === k).length;
@@ -27,9 +29,31 @@ const oneCikanProjeAdi = oneCikan?.data.proje ? projeAdlari.get(oneCikan.data.pr
       <h1>Kendi yazdığım projeler ve <em>yapay zekâ, quant, değerleme</em> üzerine araştırma notları.</h1>
 
       <p class="giris">
-        Geliştirdiğim yazılımları, geriye dönük test sonuçlarını ve mimari otopsileri yalnızca parlak sonuçlarıyla
+        Ben {SITE.yazar}. Geliştirdiğim yazılımları, geriye dönük test sonuçlarını ve mimari otopsileri yalnızca parlak sonuçlarıyla
         değil; yöntemi, varsayımları ve elenen fikirleriyle birlikte burada yayınlıyorum.
       </p>
+
+      {
+        canliUrunler.length > 0 && (
+          <section class="hero-urunler" aria-labelledby="yayindaki-urunler">
+            <h2 id="yayindaki-urunler" class="etiket">Şu an yayında olan ürünlerim</h2>
+            <ul>
+              {canliUrunler.map((p) => (
+                <li class="hero-urun">
+                  <h3>
+                    <a href={yol(`/projeler/${p.id}/`)}>{p.data.ad}</a>
+                  </h3>
+                  <p>{p.data.ozet}</p>
+                  <a class="hero-urun-site" href={p.data.demo} rel="noopener noreferrer">
+                    <span>{new URL(p.data.demo!).hostname}</span>
+                    <ArrowUpRight size={14} stroke-width={2} aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
 
       <div class="hero-eylemler">
         <a class="dugme-birincil" href={yol('/yazilar/')}>
@@ -49,10 +73,10 @@ const oneCikanProjeAdi = oneCikan?.data.proje ? projeAdlari.get(oneCikan.data.pr
         }
       </div>
 
-      <div class="hero-metrikler" aria-label="Atölye özeti">
+      <div class="hero-metrikler" role="group" aria-label="Atölye özeti">
         <div class="hero-metrik">
           <strong>{yazilar.length}</strong>
-          <span>Araştırma yazısı</span>
+          <span>Yayınlanan yazı</span>
         </div>
         <div class="hero-metrik">
           <strong>{projeler.length}</strong>
@@ -63,8 +87,8 @@ const oneCikanProjeAdi = oneCikan?.data.proje ? projeAdlari.get(oneCikan.data.pr
           <span>Odak alanı</span>
         </div>
         <div class="hero-metrik">
-          <strong>{acikKaynakSayisi}</strong>
-          <span>Açık kaynak depo</span>
+          <strong>{acikDepoSayisi}</strong>
+          <span>Herkese açık depo</span>
         </div>
       </div>
     </div>

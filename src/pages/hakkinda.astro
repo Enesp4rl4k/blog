@@ -7,7 +7,7 @@ const [yazilar, projeler] = await Promise.all([yazilariGetir(), projeleriGetir()
 const kategoriler = Object.entries(KATEGORILER);
 ---
 
-<Base baslik="Hakkında" aciklama={SITE.aciklama}>
+<Base baslik="Hakkında" aciklama={`${SITE.ad}, ${SITE.yazar} tarafından yazılan kişisel blog: sitede neler var, özgeçmiş ve yeni yazıları takip etme yolları.`}>
   <div class="wrap">
     <article class="yazi">
       <header class="yazi-bas">
@@ -18,7 +18,7 @@ const kategoriler = Object.entries(KATEGORILER);
       </header>
 
       <div class="yazi-govde">
-        <div class="hakkinda-metrikler" aria-label="Blog özet sayıları">
+        <div class="hakkinda-metrikler" role="group" aria-label="Blog özet sayıları">
           <div class="hero-metrik">
             <strong>{yazilar.length}</strong>
             <span>Yayınlanan yazı</span>
@@ -47,7 +47,7 @@ const kategoriler = Object.entries(KATEGORILER);
           <ul>
             <li>
               <a href={yol('/projeler/')}>Projeler</a> ({projeler.length}): geliştirdiğim yazılımlar; ne yaptıkları,
-              hangi durumda oldukları ve kaynak kodları.
+              hangi durumda oldukları ve açık olanların kaynak kodları.
             </li>
             <li>
               <a href={yol('/yazilar/')}>Yazılar</a> ({yazilar.length}): araştırma notları ve çalışma kayıtları.
@@ -81,7 +81,7 @@ const kategoriler = Object.entries(KATEGORILER);
               SITE.github && (
                 <>
                   {' '}
-                  Projelerin kaynak kodu <a href={SITE.github} rel="me noopener">GitHub hesabımda</a>.
+                  Kodu herkese açık projeler <a href={SITE.github} rel="me noopener">GitHub hesabımda</a>.
                 </>
               )
             }
