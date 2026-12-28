@@ -1,6 +1,7 @@
 ---
 import 'katex/dist/katex.min.css';
 import { render } from 'astro:content';
+import { ArrowUpRight, Code2 } from '@lucide/astro';
 import Base from '../../layouts/Base.astro';
 import YaziListesi from '../../components/YaziListesi.astro';
 import { SITE, DURUMLAR } from '../../site';
@@ -85,7 +86,7 @@ const yapiVerisi = {
                 )}
                 {demo && (
                   <a href={demo} rel="noopener noreferrer">
-                    Canlı demo
+                    Canlı site
                   </a>
                 )}
               </dd>
@@ -98,6 +99,28 @@ const yapiVerisi = {
         <div class="prose">
           <Content />
         </div>
+
+        {
+          (demo || repo) && (
+            <footer class="yazi-son-kart proje-son">
+              <h2>{demo ? `${ad} yayında` : `${ad} kodunu incele`}</h2>
+              <div class="hero-eylemler">
+                {demo && (
+                  <a class="dugme-birincil" href={demo} rel="noopener noreferrer">
+                    <span>{new URL(demo).hostname} adresini aç</span>
+                    <ArrowUpRight size={16} stroke-width={2} aria-hidden="true" />
+                  </a>
+                )}
+                {repo && (
+                  <a class="dugme-ikincil" href={repo} rel="noopener noreferrer">
+                    <Code2 size={16} stroke-width={1.9} aria-hidden="true" />
+                    <span>GitHub'da kaynak kod</span>
+                  </a>
+                )}
+              </div>
+            </footer>
+          )
+        }
       </div>
     </article>
 

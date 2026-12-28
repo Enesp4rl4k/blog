@@ -24,6 +24,10 @@ const oneriler = ['Sharpe', 'Cadastrum', 'MCP', 'LangGraph', 'Esham'];
         autocomplete="off"
         spellcheck="false"
         aria-label="Yazı, proje veya etiket ara"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="false"
+        aria-controls="arama-sonuclar"
       />
       <button id="arama-kapat" class="arama-kapat" type="button" aria-label="Aramayı kapat">
         <kbd>Esc</kbd>
@@ -32,9 +36,9 @@ const oneriler = ['Sharpe', 'Cadastrum', 'MCP', 'LangGraph', 'Esham'];
 
     <div class="arama-durum-satir">
       <div class="arama-durum" id="arama-durum" role="status" aria-live="polite">
-        Yazmaya başlayın…
+        Yazmaya başla…
       </div>
-      <div class="arama-oneriler" aria-label="Hızlı aramalar">
+      <div class="arama-oneriler" role="group" aria-label="Hızlı aramalar">
         {
           oneriler.map((terim) => (
             <button type="button" class="arama-oneri" data-oneri={terim}>
@@ -72,6 +76,16 @@ const oneriler = ['Sharpe', 'Cadastrum', 'MCP', 'LangGraph', 'Esham'];
     return { dialog, girdi, kapatDugme, durum, liste, tumBag };
   }
 
+  /** Ekran okuyucuya hangi sonucun seçili olduğunu bildirir. */
+  function secimiBildir() {
+    const { girdi, liste } = elemanlariAl();
+    if (!girdi || !liste) return;
+    const secili = liste.querySelector('li[data-aktif]');
+    girdi.setAttribute('aria-expanded', String(liste.childElementCount > 0));
+    if (secili) girdi.setAttribute('aria-activedescendant', secili.id);
+    else girdi.removeAttribute('aria-activedescendant');
+  }
+
   function aktifGuncelle(liste: HTMLUListElement, yeniIndex: number) {
     const ogeler = liste.querySelectorAll<HTMLLIElement>('li.arama-sonuc');
     if (ogeler.length === 0) {
@@ -80,6 +94,7 @@ const oneriler = ['Sharpe', 'Cadastrum', 'MCP', 'LangGraph', 'Esham'];
     }
     aktifIndex = ((yeniIndex % ogeler.length) + ogeler.length) % ogeler.length;
     ogeler.forEach((el, i) => {
+      el.setAttribute('aria-selected', String(i === aktifIndex));
       if (i === aktifIndex) {
         el.dataset.aktif = 'true';
         el.scrollIntoView({ block: 'nearest' });
@@ -87,6 +102,7 @@ const oneriler = ['Sharpe', 'Cadastrum', 'MCP', 'LangGraph', 'Esham'];
         delete el.dataset.aktif;
       }
     });
+    secimiBildir();
   }
 
   function sonuclariCiz(sorgu: string) {
@@ -104,6 +120,7 @@ const oneriler = ['Sharpe', 'Cadastrum', 'MCP', 'LangGraph', 'Esham'];
 
     if (eslesenler.length === 0) {
       durum.textContent = `“${sorgu.trim()}” için sonuç bulunamadı.`;
+      secimiBildir();
       return;
     }
 
@@ -112,9 +129,10 @@ const oneriler = ['Sharpe', 'Cadastrum', 'MCP', 'LangGraph', 'Esham'];
       : `Son içerikler (${kayitlar.length} kayıt)`;
 
     eslesenler.forEach((kayit, i) => {
-      liste.appendChild(sonucOgesiOlustur(kayit, i === 0));
+      liste.appendChild(sonucOgesiOlustur(kayit, i === 0, `arama-secenek-${i}`));
     });
     aktifIndex = 0;
+    secimiBildir();
 
     if (girdi && girdi.value !== sorgu) girdi.value = sorgu;
   }
@@ -161,6 +179,12 @@ const oneriler = ['Sharpe', 'Cadastrum', 'MCP', 'LangGraph', 'Esham'];
     });
 
     girdi.addEventListener('keydown', (e) => {
+      // type="search" alanında ilk Esc yalnızca metni siliyor; pencere tek Esc ile kapanmalı.
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        kapat();
+        return;
+      }
       const ogeler = liste.querySelectorAll<HTMLLIElement>('li.arama-sonuc');
       if (e.key === 'ArrowDown') {
         e.preventDefault();

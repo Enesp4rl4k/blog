@@ -202,7 +202,7 @@ export function hesaplaMaliyet(m: MaliyetGirdi): MaliyetSonuc {
 
   if (m.takerBp <= maksKatlanilabilirBp) {
     gerekenMakerYuzde = 0;
-  } else if (m.makerBp >= maksKatlanilabilirBp || m.takerBp <= m.makerBp) {
+  } else if (m.makerBp > maksKatlanilabilirBp || m.takerBp <= m.makerBp) {
     gerekenMakerYuzde = null;
   } else {
     gerekenMakerYuzde = Math.min(

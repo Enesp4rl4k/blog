@@ -23,7 +23,7 @@ export function yol(p: string): string {
 }
 
 export function tarihYaz(d: Date): string {
-  return new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+  return new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d);
 }
 
 export function okumaSuresi(govde: string | undefined): number {

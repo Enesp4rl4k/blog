@@ -181,6 +181,22 @@ const linkedinPaylas = `https://www.linkedin.com/sharing/share-offsite/?url=${en
 
         <footer class="yazi-son-kart">
           {
+            bagliProje && (
+              <p class="yazi-proje">
+                Bu yazının projesi: <a href={yol(`/projeler/${bagliProje.id}/`)}>{bagliProje.data.ad}</a>
+                {bagliProje.data.demo && (
+                  <>
+                    {' '}
+                    · Canlı site:{' '}
+                    <a href={bagliProje.data.demo} rel="noopener noreferrer">
+                      {new URL(bagliProje.data.demo).hostname}
+                    </a>
+                  </>
+                )}
+              </p>
+            )
+          }
+          {
             etiketler.length > 0 && (
               <ul class="etiketler" aria-label="Etiketler">
                 {etiketler.map((e) => {
@@ -195,7 +211,7 @@ const linkedinPaylas = `https://www.linkedin.com/sharing/share-offsite/?url=${en
             )
           }
 
-          <div class="paylas" aria-label="Yazıyı paylaş">
+          <div class="paylas" role="group" aria-label="Yazıyı paylaş">
             <button type="button" class="paylas-kopyala" data-url={paylasUrl}>
               <Link2 size={14} stroke-width={2} aria-hidden="true" />
               <span>Bağlantıyı kopyala</span>

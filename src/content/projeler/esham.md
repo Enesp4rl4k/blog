@@ -4,6 +4,7 @@ ozet: "BIST, KAP bildirimleri, VİOP ve makro verileri her gün otomatik işleyi
 durum: aktif
 teknolojiler: ["Python", "Gemini API", "Next.js", "React", "Tailwind CSS", "GitHub Actions", "Flask"]
 repo: "https://github.com/Enesp4rl4k/esham"
+demo: "https://esham.pages.dev"
 sira: 60
 taslak: false
 ---

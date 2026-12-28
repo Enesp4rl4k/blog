@@ -7,14 +7,14 @@
   --surface-2: #efece4;
   --ink: #141413;
   --ink-2: #52504a;
-  --ink-3: #76736b;
+  --ink-3: #6a675f;
   --line: rgba(20, 20, 19, 0.1);
   --line-strong: rgba(20, 20, 19, 0.18);
   --accent: #0d6b58;
   --accent-soft: rgba(13, 107, 88, 0.09);
   --accent-border: rgba(13, 107, 88, 0.26);
-  --accent-2: #c2551a;
-  --accent-2-soft: rgba(194, 85, 26, 0.1);
+  --accent-2: #a84711;
+  --accent-2-soft: rgba(168, 71, 17, 0.1);
 
   --shadow-sm: 0 1px 2px rgba(20, 20, 19, 0.05), 0 4px 12px -6px rgba(20, 20, 19, 0.08);
   --shadow-md: 0 2px 6px rgba(20, 20, 19, 0.06), 0 12px 28px -12px rgba(20, 20, 19, 0.14);
@@ -43,7 +43,7 @@
     --surface-2: #1c211f;
     --ink: #f2efe9;
     --ink-2: #a5a298;
-    --ink-3: #7c7970;
+    --ink-3: #918e84;
     --line: rgba(242, 239, 233, 0.1);
     --line-strong: rgba(242, 239, 233, 0.18);
     --accent: #52d1b2;
@@ -65,7 +65,7 @@
   --surface-2: #1c211f;
   --ink: #f2efe9;
   --ink-2: #a5a298;
-  --ink-3: #7c7970;
+  --ink-3: #918e84;
   --line: rgba(242, 239, 233, 0.1);
   --line-strong: rgba(242, 239, 233, 0.18);
   --accent: #52d1b2;
@@ -229,6 +229,9 @@ a {
 }
 
 a.etiket {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
   color: var(--accent);
 }
 
@@ -529,7 +532,7 @@ a.kategori-hap:hover {
     padding: 0 0.44rem;
     font-size: 0.81rem;
     white-space: nowrap;
-    min-height: 34px;
+    min-height: 40px;
   }
 
   .arama-hap {
@@ -761,6 +764,56 @@ a.kategori-hap:hover {
   margin-top: 0.2rem;
   font-size: 0.78rem;
   color: var(--ink-2);
+}
+
+/* Yayındaki ürünler */
+.hero-urunler ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 0.85rem;
+  margin-top: 0.7rem;
+  list-style: none;
+}
+
+.hero-urun {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.95rem 1.1rem;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.hero-urun h3 {
+  font-size: 1.25rem;
+}
+
+.hero-urun h3 a {
+  text-decoration: none;
+}
+
+.hero-urun h3 a:hover {
+  color: var(--accent);
+}
+
+.hero-urun p {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.hero-urun-site {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.3rem;
+  min-height: 32px;
+  margin-top: auto;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
 }
 
 /* Öne çıkan son yazı */
@@ -1577,6 +1630,21 @@ a.kategori-hap:hover {
   box-shadow: var(--shadow-sm);
 }
 
+.proje-son h2 {
+  margin-bottom: 0.9rem;
+  font-size: 1.35rem;
+}
+
+.yazi-proje {
+  margin-bottom: 1rem;
+  font-size: 0.92rem;
+}
+
+.yazi-proje a {
+  color: var(--accent);
+  font-weight: 500;
+}
+
 .etiketler {
   display: flex;
   flex-wrap: wrap;
@@ -1899,6 +1967,11 @@ a.kategori-hap:hover {
   font-size: inherit;
 }
 
+/* Açık temanın turuncusu beyaz üstünde 3,5:1 kalıyor; okunur bir tona çekildi. */
+.astro-code span[style*='#E36209'] {
+  color: #b34b04 !important;
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .astro-code,
   :root:not([data-theme='light']) .astro-code span {
@@ -2101,6 +2174,7 @@ a.kategori-hap:hover {
 }
 
 .icindekiler-mobil summary {
+  padding-block: 0.3rem;
   font-family: var(--mono);
   font-size: 0.74rem;
   font-weight: 600;
@@ -2113,7 +2187,7 @@ a.kategori-hap:hover {
 .icindekiler-mobil ol {
   list-style: none;
   display: grid;
-  gap: 0.4rem;
+  gap: 0.1rem;
   margin-top: 0.75rem;
 }
 
@@ -2148,6 +2222,7 @@ a.kategori-hap:hover {
 
 .icindekiler-mobil a {
   display: block;
+  padding-block: 0.35rem;
   font-size: 0.86rem;
   line-height: 1.45;
   color: var(--ink-2);
@@ -2227,6 +2302,7 @@ a.kategori-hap:hover {
 }
 
 .kod-kopyala {
+  min-height: 28px;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -2381,6 +2457,7 @@ a.kategori-hap:hover {
 .arama-dialog {
   width: min(92vw, 44rem);
   max-height: min(82vh, 40rem);
+  overflow: hidden;
   margin: 9vh auto auto;
   padding: 0;
   border: 1px solid var(--line-strong);
@@ -2410,6 +2487,11 @@ a.kategori-hap:hover {
   background: var(--surface);
 }
 
+/* Girdinin kendi çerçevesi yok; odak satırın altında gösterilir. */
+.arama-giris-satir:has(.arama-girdi:focus-visible) {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
 .arama-simge {
   flex-shrink: 0;
   color: var(--ink-2);
@@ -2431,6 +2513,7 @@ a.kategori-hap:hover {
 }
 
 .arama-kapat {
+  min-height: 32px;
   padding: 0.22rem 0.55rem;
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
@@ -2465,6 +2548,7 @@ a.kategori-hap:hover {
 }
 
 .arama-oneri {
+  min-height: 28px;
   padding: 0.16rem 0.55rem;
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
@@ -2650,6 +2734,7 @@ a.kategori-hap:hover {
   border-bottom: 1px solid var(--line);
 }
 
+.arac-baslik-satir h2,
 .arac-baslik-satir h3 {
   margin-top: 0.25rem;
   font-size: 1.32rem;
@@ -2736,6 +2821,7 @@ a.kategori-hap:hover {
 }
 
 .arac-kontrol input[type='range'] {
+  min-height: 24px;
   width: 100%;
   margin: 0;
   accent-color: var(--accent);
